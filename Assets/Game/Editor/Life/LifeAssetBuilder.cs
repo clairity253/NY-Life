@@ -19,13 +19,14 @@ namespace NycGame.EditorTools
         public readonly List<CarAsset> cars = new List<CarAsset>();
         public readonly List<GameObject> people = new List<GameObject>();
         public GameObject pigeon;
+        public GameObject limo;
     }
 
     /// <summary>
     /// Turns the CC0 Quaternius models into one-draw-call prefabs: every model is merged into a single mesh whose
     /// UVs point into a small palette atlas, and colour variants are separate materials sharing that mesh.
     /// </summary>
-    public static class LifeAssetBuilder
+    public static partial class LifeAssetBuilder
     {
         public const string Folder = MaterialLibrary.GeneratedRoot + "/Life";
         const string Source = "Assets/ThirdParty/Quaternius";
@@ -104,6 +105,7 @@ namespace NycGame.EditorTools
                 assets.people.AddRange(BuildPerson(people[i], i));
 
             assets.pigeon = BuildPigeon();
+            assets.limo = BuildLimo();
             AssetDatabase.SaveAssets();
             foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { Folder }))
                 AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(guid), ImportAssetOptions.ForceUpdate);
