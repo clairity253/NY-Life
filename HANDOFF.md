@@ -162,7 +162,27 @@ Four design specs live in `docs/superpowers/specs/`, and the first three have im
    - Web build published (77 MB in `docs/`; largest file `WebBuild.data.unityweb` 67.1 MB; browser check
      clean). 280 edit-mode tests pass.
 
-The web build in `docs/` matches the code at item 8.
+9. **Empire State visit, stage 1: streets and limo** (on `luxury-phase-3`, spec
+   `2026-12-05-empire-state-visit-design.md`, plan `2026-12-05-empire-state-stage-1-limo.md`):
+   - Three new block rows south of the old grid (`CityLayout.southRows = 3`, so z now runs from -360 to 620).
+     `CityGrid.Blocks()` lists the original rows first and the south rows after them, so the old decor
+     (trees, furniture) is unchanged. The far skyline ring was rebuilt around the larger grid. The Empire
+     State Building now stands in playable block (2,-3); stage 1 only gives it colliders.
+   - The road network, signals, walk graph and traffic cover the new rows. `RoutePlanner` finds the shortest
+     lane path; `LimoRoute` turns two curb stops into a route.
+   - The limo: a Sedan_A stretched to 7.6 m with a walnut-and-leather cabin and a Rocketbox chauffeur
+     (`LifeAssetBuilder.Limo.cs`, placed by `LimoBuilder`). It waits at the Meridian curb (414, 259) and
+     drives to the Empire State curb (481, -290) and back. Press E at the rear door to board.
+   - `LimoDriver` states: Parked, Boarding (waits for a clear lane behind), PullingOut, Driving (a pinned,
+     routed `TrafficSim` car that obeys lights and keeps its distance), PullingIn, Alighting. The player
+     and corgi ride hidden on the seat. The ride takes about 3 minutes.
+   - Ride controls: C or gamepad north toggles the chase view and the back-seat view; Enter or gamepad
+     east skips to arrival. On touch screens these are the VIEW and SKIP buttons.
+   - The camera cuts (no blend) when a ride starts or ends, and the player camera snaps after any teleport.
+   - Web build published (77.6 MB; largest file `WebBuild.data.unityweb` 68.4 MB; browser check clean).
+     302 edit-mode tests pass.
+
+The web build in `docs/` matches the code at item 9.
 
 Deviations from the Better Buildings plan: tower windows are flat quads in front of the wall rather than
 recessed; no separate cast-iron material; no colour bands on the Empire State crown; shop bays can be as
@@ -176,10 +196,13 @@ fix is to disable the `City_*` probes on WebGL (or switch the game to Low qualit
 
 ### Planned next projects
 
-- **Empire State Building visit** (spec approved: `docs/superpowers/specs/2026-12-05-empire-state-visit-design.md`,
-  plan for stage 1 next). A chauffeured limo from the penthouse lobby drives through three new street
-  blocks to a full-size, walkable Empire State Building: lobby, 80th-floor exhibits, 86th-floor open deck
-  and the 102nd-floor observatory, with a long view out over the city. Delivered in four stages.
+- **Empire State Building visit** (spec approved: `docs/superpowers/specs/2026-12-05-empire-state-visit-design.md`).
+  A chauffeured limo from the penthouse lobby drives through three new street blocks to a full-size,
+  walkable Empire State Building: lobby, 80th-floor exhibits, 86th-floor open deck and the 102nd-floor
+  observatory, with a long view out over the city. Delivered in four stages:
+  - Stage 1, streets and limo: done (item 9).
+  - Stage 2, the full-size exterior and the Art Deco lobby: next. It needs its own plan.
+  - Stage 3, the elevators and the 80th floor. Stage 4, the 86th and 102nd floors and the long view.
 - Luxury interiors (shops, penthouse) and city decorations (no spec yet).
 
 Each should get its own design spec and implementation plan in `docs/superpowers/` before coding.
@@ -342,8 +365,8 @@ computer and is not needed. Opening the site in a normal browser is enough.
 
 ## 7. Resuming with an AI assistant
 
-Point it at this file and the specs and plans in `docs/superpowers/`. Resume Luxury City from the
-state in section 2, item 6: Phase 2 is shipped; Phase 3 and the Meridian arrival are built on
-`luxury-phase-3` and need the web build, publish and merge. After that, the realistic character needs its own spec and plan. Ask it to keep the
+Point it at this file and the specs and plans in `docs/superpowers/`. Resume the Empire State visit at
+stage 2 (the full-size exterior and the lobby): write its plan from the approved spec, then build it on
+`luxury-phase-3`. Ask it to keep the
 anonymous identity, keep `docs/index.html` and `docs/TemplateData`, never commit the Editor side
 effects listed in section 5, and push to `main` when each phase ships.
