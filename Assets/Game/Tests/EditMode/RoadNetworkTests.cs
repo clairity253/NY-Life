@@ -10,6 +10,60 @@ namespace NycGame.Tests
     public class RoadNetworkTests
     {
         static RoadNetwork Make() => RoadNetwork.Build(new CityGrid(5, 5, 130f, 100f, 30f, 20f), 4.5f);
+        static RoadNetwork MakeSouth() => RoadNetwork.Build(new CityGrid(5, 5, 130f, 100f, 30f, 20f, 3), 4.5f);
+
+        [Test]
+        public void SouthRows_AddLanes_AndKeepTheOriginalIntersectionsInPlace()
+        {
+            var n = MakeSouth();
+            Assert.AreEqual(282, n.LaneCount);
+            Assert.AreEqual(54, n.IntersectionCount);
+            Assert.AreEqual(160, n.nodes.Count);
+            Assert.AreEqual(new Rect(0f, -360f, 30f, 20f), n.IntersectionRect(0, 0));
+            Assert.AreEqual(Make().IntersectionRect(2, 2), n.IntersectionRect(2, 5));
+        }
+
+        [Test]
+        public void SouthRows_KeepTheGreenWaveOfTheOriginalRows()
+        {
+            var old = Make();
+            var south = MakeSouth();
+            var before = old.GreenWaveOffsets(11f, 60f);
+            var after = south.GreenWaveOffsets(11f, 60f);
+            for (int j = 0; j <= 5; j++)
+            for (int i = 0; i <= 5; i++)
+                Assert.AreEqual(before[old.IntersectionIndex(i, j)], after[south.IntersectionIndex(i, j + 3)], 1e-3f);
+        }
+
+        [Test]
+        public void SouthRows_EveryLaneReachesEverySegment()
+        {
+            var n = MakeSouth();
+            for (int lane = 0; lane < n.LaneCount; lane++)
+            {
+                var seen = new HashSet<int> { lane };
+                var queue = new Queue<int>();
+                queue.Enqueue(lane);
+                while (queue.Count > 0)
+                    foreach (int next in n.segments[queue.Dequeue()].next)
+                        if (seen.Add(next)) queue.Enqueue(next);
+                Assert.AreEqual(n.segments.Count, seen.Count, $"lane {lane} cannot reach the whole network");
+            }
+        }
+
+        [Test]
+        public void SouthRows_WalkingLinesSitOnTheSouthSidewalks()
+        {
+            var n = MakeSouth();
+            var g = n.grid;
+            foreach (var node in n.nodes)
+            {
+                bool onABlock = false;
+                foreach (var b in g.Blocks()) onABlock |= g.BlockRect(b.x, b.y).Contains(node.position);
+                Assert.IsTrue(onABlock, $"walk node {node.position} is off every block");
+            }
+            Assert.IsTrue(n.nodes.Exists(p => p.position.y < -300f), "the southmost row has walk nodes");
+        }
 
         [Test]
         public void LaneAndCrosswalkCounts()

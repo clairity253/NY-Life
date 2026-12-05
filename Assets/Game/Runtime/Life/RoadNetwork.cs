@@ -103,7 +103,7 @@ namespace NycGame.Life
 
         public int LaneCount { get; private set; }
         public float CurbDistance => sidewalkWidth * 0.5f;
-        public int IntersectionCount => (grid.BlocksX + 1) * (grid.BlocksZ + 1);
+        public int IntersectionCount => (grid.BlocksX + 1) * (grid.RowCount + 1);
 
         float PitchX => grid.BlockX + grid.AvenueWidth;
         float PitchZ => grid.BlockZ + grid.StreetWidth;
@@ -128,19 +128,21 @@ namespace NycGame.Life
 
         public int IntersectionIndex(int i, int j) => j * (grid.BlocksX + 1) + i;
 
-        public Rect IntersectionRect(int i, int j) => new Rect(i * PitchX, j * PitchZ, grid.AvenueWidth, grid.StreetWidth);
+        /// <summary>Intersection in column <paramref name="i"/> and row <paramref name="j"/>, rows counted from the grid's south edge.</summary>
+        public Rect IntersectionRect(int i, int j) => new Rect(i * PitchX, grid.MinZ + j * PitchZ, grid.AvenueWidth, grid.StreetWidth);
 
         public Rect IntersectionRect(int index) => IntersectionRect(index % (grid.BlocksX + 1), index / (grid.BlocksX + 1));
 
         public Vector2 IntersectionCenter(int index) => IntersectionRect(index).center;
 
-        /// <summary>Northbound green wave: each row starts its cycle when a car at <paramref name="speed"/> arrives.</summary>
+        /// <summary>Northbound green wave: each row starts its cycle when a car at <paramref name="speed"/> arrives.
+        /// Timed from world Z, so adding rows in the south leaves every existing row's phase as it was.</summary>
         public float[] GreenWaveOffsets(float speed, float cycle)
         {
             var offsets = new float[IntersectionCount];
-            for (int j = 0; j <= grid.BlocksZ; j++)
+            for (int j = 0; j <= grid.RowCount; j++)
             for (int i = 0; i <= grid.BlocksX; i++)
-                offsets[IntersectionIndex(i, j)] = Mathf.Repeat(j * PitchZ / speed, cycle);
+                offsets[IntersectionIndex(i, j)] = Mathf.Repeat((grid.MinZ + j * PitchZ) / speed, cycle);
             return offsets;
         }
 
@@ -151,7 +153,7 @@ namespace NycGame.Life
         void BuildLanes()
         {
             for (int i = 0; i <= grid.BlocksX; i++)
-            for (int k = 0; k < grid.BlocksZ; k++)
+            for (int k = 0; k < grid.RowCount; k++)
             {
                 int south = IntersectionIndex(i, k), north = IntersectionIndex(i, k + 1);
                 for (int lane = 0; lane < AvenueLanes; lane++)
@@ -160,7 +162,7 @@ namespace NycGame.Life
                     AddLane(Approach.Avenue, 2, north, south, lane);
                 }
             }
-            for (int j = 0; j <= grid.BlocksZ; j++)
+            for (int j = 0; j <= grid.RowCount; j++)
             for (int k = 0; k < grid.BlocksX; k++)
             {
                 int west = IntersectionIndex(k, j), east = IntersectionIndex(k + 1, j);
@@ -297,31 +299,32 @@ namespace NycGame.Life
 
         // ---------------- walking graph ----------------
 
-        int NodeId(int ix, int iz, int corner) => (iz * grid.BlocksX + ix) * 4 + corner;
+        /// <summary>Walk node of block column <paramref name="ix"/>, block row <paramref name="row"/> counted from the south edge.</summary>
+        int NodeId(int ix, int row, int corner) => (row * grid.BlocksX + ix) * 4 + corner;
 
         void BuildWalkGraph()
         {
             float h = sidewalkWidth * 0.5f;
-            for (int iz = 0; iz < grid.BlocksZ; iz++)
+            for (int row = 0; row < grid.RowCount; row++)
             for (int ix = 0; ix < grid.BlocksX; ix++)
             {
-                var r = grid.BlockRect(ix, iz);
+                var r = grid.BlockRect(ix, row + grid.MinRow);
                 nodes.Add(new WalkNode { position = new Vector2(r.xMin + h, r.yMin + h) });
                 nodes.Add(new WalkNode { position = new Vector2(r.xMax - h, r.yMin + h) });
                 nodes.Add(new WalkNode { position = new Vector2(r.xMax - h, r.yMax - h) });
                 nodes.Add(new WalkNode { position = new Vector2(r.xMin + h, r.yMax - h) });
             }
-            for (int iz = 0; iz < grid.BlocksZ; iz++)
+            for (int row = 0; row < grid.RowCount; row++)
             for (int ix = 0; ix < grid.BlocksX; ix++)
             for (int c = 0; c < 4; c++)
-                AddEdgePair(NodeId(ix, iz, c), NodeId(ix, iz, (c + 1) % 4), -1);
+                AddEdgePair(NodeId(ix, row, c), NodeId(ix, row, (c + 1) % 4), -1);
 
             // Corners: 0 SW, 1 SE, 2 NE, 3 NW. Sides of an intersection box: 0 N, 1 E, 2 S, 3 W.
-            for (int j = 0; j <= grid.BlocksZ; j++)
+            for (int j = 0; j <= grid.RowCount; j++)
             for (int i = 0; i <= grid.BlocksX; i++)
             {
                 bool westBlocks = i >= 1, eastBlocks = i <= grid.BlocksX - 1;
-                bool southBlocks = j >= 1, northBlocks = j <= grid.BlocksZ - 1;
+                bool southBlocks = j >= 1, northBlocks = j <= grid.RowCount - 1;
                 if (westBlocks && eastBlocks && northBlocks) AddCrosswalk(i, j, 0, NodeId(i - 1, j, 1), NodeId(i, j, 0), Approach.Street);
                 if (westBlocks && eastBlocks && southBlocks) AddCrosswalk(i, j, 2, NodeId(i - 1, j - 1, 2), NodeId(i, j - 1, 3), Approach.Street);
                 if (eastBlocks && southBlocks && northBlocks) AddCrosswalk(i, j, 1, NodeId(i, j - 1, 3), NodeId(i, j, 0), Approach.Avenue);
