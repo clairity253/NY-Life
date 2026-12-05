@@ -36,18 +36,31 @@ namespace NycGame.Tests
         }
 
         [Test]
-        public void OutsideGrid_FarFromMeridian_InsideFarPlane()
+        public void OthersOutsideGrid_AllFarFromMeridian_InsideFarPlane()
         {
             var g = Grid();
-            var size = g.TotalSize;
             var hero = new Vector2(415f, 310f);
             foreach (var x in LandmarkBuilder.Placements(g))
             {
                 var r = new Rect(x.center - x.footprint / 2, x.footprint);
-                Assert.IsFalse(r.Overlaps(new Rect(0, 0, size.x, size.y)), $"{x.kind} overlaps the grid");
+                if (x.kind != Landmark.EmpireState) Assert.IsFalse(r.Overlaps(g.Bounds), $"{x.kind} overlaps the grid");
                 Assert.GreaterOrEqual(Vector2.Distance(x.center, hero), 450f, $"{x.kind} too close");
                 Assert.Less(Vector2.Distance(x.center, hero), 2900f, $"{x.kind} beyond the far plane");
             }
+        }
+
+        [Test]
+        public void EmpireState_StandsInItsOwnPlayableBlock()
+        {
+            var g = Grid();
+            var esb = LandmarkBuilder.Placements(g).Find(x => x.kind == Landmark.EmpireState);
+            var at = LandmarkBuilder.BlockOf(esb, g);
+            Assert.AreEqual(LandmarkBuilder.EmpireStateBlock(g), at);
+            Assert.IsTrue(g.Contains(at.x, at.y), "the layout's south rows reach the Empire State block");
+            var blockers = LandmarkBuilder.EmpireStateBlockers(esb);
+            Assert.AreEqual(2, blockers.Length);
+            Assert.AreEqual(0f, blockers[0].min.y, 1e-4f);
+            Assert.AreEqual(esb.footprint.x, blockers[0].size.x, 1e-4f);
         }
 
         [Test]

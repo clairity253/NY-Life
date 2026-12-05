@@ -134,10 +134,9 @@ namespace NycGame.EditorTools
             if (input.plaza.HasValue) Plaza(ctx);
             Kiosks(ctx);
             var grid = input.grid;
-            for (int iz = 0; iz < grid.BlocksZ; iz++)
-            for (int ix = 0; ix < grid.BlocksX; ix++)
+            foreach (var at in grid.Blocks())
             {
-                var rect = grid.BlockRect(ix, iz);
+                var rect = grid.BlockRect(at.x, at.y);
                 for (int s = 0; s < 4; s++) Trees(ctx, MakeSide(rect, s), rng);
                 for (int s = 0; s < 4; s += 2) BikeRacks(ctx, MakeSide(rect, s), rng);
             }
@@ -254,7 +253,7 @@ namespace NycGame.EditorTools
             {
                 if (stands == 2) break;
                 var b = hero + offset;
-                if (b.x < 0 || b.y < 0 || b.x >= grid.BlocksX || b.y >= grid.BlocksZ) continue;
+                if (!grid.Contains(b.x, b.y)) continue;
                 var side = MakeSide(grid.BlockRect(b.x, b.y), sideIndex);
                 float d = ctx.input.sidewalkWidth - 0.58f;
                 for (float s = side.length * 0.3f; s < side.length * 0.75f; s += 1f)
@@ -388,10 +387,9 @@ namespace NycGame.EditorTools
         static bool OnSidewalk(Vector2[] corners, DecorInput input, out Rect block)
         {
             var grid = input.grid;
-            for (int iz = 0; iz < grid.BlocksZ; iz++)
-            for (int ix = 0; ix < grid.BlocksX; ix++)
+            foreach (var at in grid.Blocks())
             {
-                var r = grid.BlockRect(ix, iz);
+                var r = grid.BlockRect(at.x, at.y);
                 if (AllInside(corners, r, 0f)) { block = r; return true; }
             }
             block = default;

@@ -9,13 +9,13 @@ namespace NycGame.Tests
 {
     public class DecorPlannerTests
     {
-        static CityGrid Grid() => new CityGrid(5, 5, 130f, 100f, 30f, 20f);
+        static CityGrid Grid(int southRows = 0) => new CityGrid(5, 5, 130f, 100f, 30f, 20f, southRows);
 
         /// <summary>A city-like input: curb lamps every 32 m, a door every 20 m along each face, an espresso bar
         /// and a florist, and a plaza lot in the block south of the hero block.</summary>
-        static DecorInput Input(int seed = 1811)
+        static DecorInput Input(int seed = 1811, int southRows = 0)
         {
-            var grid = Grid();
+            var grid = Grid(southRows);
             var input = new DecorInput { grid = grid, spawn = new Vector2(415f, 262f), seed = seed };
             for (int iz = 0; iz < grid.BlocksZ; iz++)
             for (int ix = 0; ix < grid.BlocksX; ix++)
@@ -72,6 +72,15 @@ namespace NycGame.Tests
             Assert.AreEqual(1, kinds.Count(k => k == DecorKind.HolidayTree), "holiday tree");
             Assert.AreEqual(6, kinds.Count(k => k == DecorKind.Wreath), "wreaths");
             Assert.AreEqual(1, kinds.Count(k => k == DecorKind.Garland), "garland");
+        }
+
+        [Test]
+        public void SouthRows_LeaveTheOriginalBlocksDecorUnchanged()
+        {
+            var before = DecorPlanner.Plan(Input()).items.Select(i => (i.kind, i.pos, i.yaw)).ToList();
+            var after = DecorPlanner.Plan(Input(southRows: 3)).items;
+            CollectionAssert.AreEqual(before, after.Where(i => i.pos.y >= 0f).Select(i => (i.kind, i.pos, i.yaw)).ToList());
+            Assert.Greater(after.Count(i => i.kind == DecorKind.Tree && i.pos.y < 0f), 100, "the south rows get street trees");
         }
 
         [Test]

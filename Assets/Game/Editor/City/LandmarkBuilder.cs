@@ -16,7 +16,8 @@ namespace NycGame.EditorTools
     }
 
     /// <summary>
-    /// The famous towers around the playable grid: placements in the skyline ring blocks (plus One World
+    /// The famous towers around the playable grid (the Empire State Building stands in its own playable block):
+    /// placements in the skyline ring blocks (plus One World
     /// Trade far to the south) and medium-detail silhouettes at near-real heights. Heights are absolute
     /// world Y; every tower stands on the sidewalk top.
     /// </summary>
@@ -67,21 +68,36 @@ namespace NycGame.EditorTools
 
         static void Validate(LandmarkPlacement p, CityGrid grid)
         {
-            var size = grid.TotalSize;
             var r = FootprintRect(p);
-            if (r.Overlaps(new Rect(0f, 0f, size.x, size.y)))
+            var b = BlockOf(p, grid);
+            if (p.kind == Landmark.EmpireState)
+            {
+                if (!grid.Contains(b.x, b.y)) Debug.LogError($"Landmark {p.kind} must stand in a playable block (layout southRows >= 3)");
+            }
+            else if (r.Overlaps(grid.Bounds))
                 Debug.LogError($"Landmark {p.kind} overlaps the playable grid");
             float distance = Vector2.Distance(p.center, HeroLayout.Center);
             if (distance < MinDistance || distance >= MaxDistance)
                 Debug.LogError($"Landmark {p.kind} is {distance:F0} m from the Meridian (allowed {MinDistance}-{MaxDistance} m)");
             if (p.kind == Landmark.OneWorldTrade) return;
 
-            var b = BlockOf(p, grid);
             var block = grid.BlockRect(b.x, b.y);
             var inner = new Rect(block.xMin + SidewalkInset, block.yMin + SidewalkInset,
                 block.width - 2f * SidewalkInset, block.height - 2f * SidewalkInset);
             if (r.xMin < inner.xMin || r.xMax > inner.xMax || r.yMin < inner.yMin || r.yMax > inner.yMax)
                 Debug.LogError($"Landmark {p.kind} footprint does not fit inside ring block {b}");
+        }
+
+        /// <summary>Solid volumes of the Empire State Building's base and lowest tier, so it can't be walked or seen through.</summary>
+        public static Bounds[] EmpireStateBlockers(LandmarkPlacement p)
+        {
+            var c = new Vector3(p.center.x, 0f, p.center.y);
+            float w = p.footprint.x, d = p.footprint.y;
+            return new[]
+            {
+                new Bounds(c + Vector3.up * 12.5f, new Vector3(w, 25f, d)),
+                new Bounds(c + Vector3.up * 55f, new Vector3(w * 0.82f + 1.6f, 60f, d * 0.92f + 1.6f)),
+            };
         }
 
         // ---------- meshes ----------

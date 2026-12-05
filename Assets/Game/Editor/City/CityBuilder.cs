@@ -34,10 +34,9 @@ namespace NycGame.EditorTools
 
             var blocks = new List<BlockPlan>();
             int nextId = 0;
-            for (int iz = 0; iz < grid.BlocksZ; iz++)
-            for (int ix = 0; ix < grid.BlocksX; ix++)
+            foreach (var at in grid.Blocks())
             {
-                var b = PlanBlock(layout, grid, ix, iz, rng);
+                var b = PlanBlock(layout, grid, at.x, at.y, rng);
                 foreach (var p in b.plans) p.id = nextId++;
                 blocks.Add(b);
             }
@@ -69,11 +68,14 @@ namespace NycGame.EditorTools
             toStreet = Vector2.zero;
             var candidates = new List<PlazaCandidate>();
             foreach (var b in blocks)
-            foreach (var p in b.plans)
             {
-                int streetFaces = 0;
-                foreach (bool s in p.street) if (s) streetFaces++;
-                candidates.Add(new PlazaCandidate { lot = p.lot, block = new Vector2Int(b.ix, b.iz), streetFaces = streetFaces, height = p.Top, shop = sites.ContainsKey(p.id) });
+                if (b.iz < 0) continue;
+                foreach (var p in b.plans)
+                {
+                    int streetFaces = 0;
+                    foreach (bool s in p.street) if (s) streetFaces++;
+                    candidates.Add(new PlazaCandidate { lot = p.lot, block = new Vector2Int(b.ix, b.iz), streetFaces = streetFaces, height = p.Top, shop = sites.ContainsKey(p.id) });
+                }
             }
             var pick = DecorPlanner.PickPlaza(candidates, grid.HeroBlock, HeroLayout.Center);
             if (!pick.HasValue)
@@ -113,6 +115,7 @@ namespace NycGame.EditorTools
             }
             foreach (var s in StreetFurnitureBuilder.SteamStacks) input.obstacles.Add((s, 0.45f));
             foreach (var f in StreetFurnitureBuilder.FlagSpots) input.obstacles.Add((f, 0.1f));
+            foreach (var c in LimoLayout.KeepClear(grid)) input.obstacles.Add((c, 3f));
             input.doorways.Add(new Doorway { center = new Vector2(HeroLayout.Center.x, HeroLayout.PodiumFront), outward = Vector2.down, width = 4f });
             input.shops.AddRange(sites.Values);
             return input;
@@ -125,6 +128,7 @@ namespace NycGame.EditorTools
             foreach (var b in blocks)
             {
                 foreach (var s in b.props) props.Add(new Vector2(s.pos.x, s.pos.z));
+                if (b.iz < 0) continue;
                 foreach (var p in b.plans)
                 for (int f = 0; f < 4; f++)
                 {
@@ -150,16 +154,16 @@ namespace NycGame.EditorTools
 
         static void BuildGround(CityGrid grid, Transform root)
         {
-            var size = grid.TotalSize;
+            var bounds = grid.Bounds;
             const float extent = 3500f;
             var mm = new MatMesh();
-            var c = new Vector3(size.x / 2f, 0f, size.y / 2f);
+            var c = new Vector3(bounds.center.x, 0f, bounds.center.y);
             mm.Quad(Mat.Asphalt, c + new Vector3(-extent, 0, -extent), c + new Vector3(-extent, 0, extent),
                 c + new Vector3(extent, 0, extent), c + new Vector3(extent, 0, -extent), 5f);
             var go = mm.CreateObject("Asphalt", root, $"{MeshFolder}/Asphalt.asset", castShadows: false);
             var box = go.AddComponent<BoxCollider>();
             box.center = new Vector3(c.x, -0.5f, c.z);
-            box.size = new Vector3(size.x + 400f, 1f, size.y + 400f);
+            box.size = new Vector3(bounds.width + 400f, 1f, bounds.height + 400f);
         }
 
         // ---------------- blocks ----------------
@@ -170,7 +174,8 @@ namespace NycGame.EditorTools
             bool hero = new Vector2Int(ix, iz) == grid.HeroBlock;
             float sw = layout.sidewalkWidth;
             var inner = new Rect(rect.xMin + sw, rect.yMin + sw, rect.width - 2 * sw, rect.height - 2 * sw);
-            var lots = hero ? HeroLots(inner) : CityGrid.SubdivideBlock(inner, rng, layout.minLotWidth, layout.maxLotWidth);
+            bool landmark = new Vector2Int(ix, iz) == LandmarkBuilder.EmpireStateBlock(grid);
+            var lots = hero ? HeroLots(inner) : landmark ? new List<Rect>() : CityGrid.SubdivideBlock(inner, rng, layout.minLotWidth, layout.maxLotWidth);
 
             var hx = grid.HeroBlock;
             bool nearHero = Mathf.Abs(ix - hx.x) <= 1 && Mathf.Abs(iz - hx.y) <= 1;
@@ -187,7 +192,7 @@ namespace NycGame.EditorTools
                 plans.Add(BuildingPlanner.Plan(lot, HeroLayout.SidewalkTop, street, street[1] || street[3], maxHeight, rng));
             }
             BuildingPlanner.ComputeNeighbors(plans);
-            return new BlockPlan { ix = ix, iz = iz, rect = rect, hero = hero, plans = plans, props = StreetPropSpots(rect, rng) };
+            return new BlockPlan { ix = ix, iz = iz, rect = rect, hero = hero, plans = plans, props = StreetPropSpots(rect, rng, LimoLayout.KeepClear(grid)) };
         }
 
         static void BuildBlock(BlockPlan b, Transform blocksRoot, Transform propsRoot, Dictionary<int, ShopSite> shops)
@@ -269,13 +274,18 @@ namespace NycGame.EditorTools
 
         // ---------------- props ----------------
 
-        static List<(Prop prop, Vector3 pos, float yaw)> StreetPropSpots(Rect rect, System.Random rng)
+        static List<(Prop prop, Vector3 pos, float yaw)> StreetPropSpots(Rect rect, System.Random rng, Vector2[] keepClear)
         {
             const float y = HeroLayout.SidewalkTop;
             var spawn = HeroLayout.PlayerSpawn;
             var spots = new List<(Prop prop, Vector3 pos, float yaw)>();
 
-            bool Clear(Vector3 p) => new Vector2(p.x - spawn.x, p.z - spawn.z).magnitude > 6f;
+            bool Clear(Vector3 p)
+            {
+                if (new Vector2(p.x - spawn.x, p.z - spawn.z).magnitude <= 6f) return false;
+                foreach (var c in keepClear) if (Vector2.Distance(new Vector2(p.x, p.z), c) <= 5f) return false;
+                return true;
+            }
 
             // Street lamps along every curb, arm toward the street.
             const float spacing = 32f, inset = 0.7f;
@@ -315,7 +325,7 @@ namespace NycGame.EditorTools
 
         static void BuildBoundary(CityGrid grid, Transform root)
         {
-            var size = grid.TotalSize;
+            var b = grid.Bounds;
             var go = new GameObject("Boundary");
             go.transform.SetParent(root, false);
             void Wall(Vector3 center, Vector3 extents)
@@ -325,10 +335,10 @@ namespace NycGame.EditorTools
                 box.size = extents;
             }
             const float h = 80f;
-            Wall(new Vector3(-0.5f, h / 2, size.y / 2), new Vector3(1f, h, size.y));
-            Wall(new Vector3(size.x + 0.5f, h / 2, size.y / 2), new Vector3(1f, h, size.y));
-            Wall(new Vector3(size.x / 2, h / 2, -0.5f), new Vector3(size.x, h, 1f));
-            Wall(new Vector3(size.x / 2, h / 2, size.y + 0.5f), new Vector3(size.x, h, 1f));
+            Wall(new Vector3(b.xMin - 0.5f, h / 2, b.center.y), new Vector3(1f, h, b.height));
+            Wall(new Vector3(b.xMax + 0.5f, h / 2, b.center.y), new Vector3(1f, h, b.height));
+            Wall(new Vector3(b.center.x, h / 2, b.yMin - 0.5f), new Vector3(b.width, h, 1f));
+            Wall(new Vector3(b.center.x, h / 2, b.yMax + 0.5f), new Vector3(b.width, h, 1f));
         }
     }
 }

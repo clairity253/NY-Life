@@ -31,10 +31,10 @@ namespace NycGame.EditorTools
             landmarkMesh.CreateObject("Landmarks", parent, $"{CityBuilder.MeshFolder}/Landmarks.asset");
 
             var palette = MaterialLibrary.Palette;
-            for (int iz = -Rings; iz < grid.BlocksZ + Rings; iz++)
+            for (int iz = grid.MinRow - Rings; iz < grid.BlocksZ + Rings; iz++)
             for (int ix = -Rings; ix < grid.BlocksX + Rings; ix++)
             {
-                if (ix >= 0 && ix < grid.BlocksX && iz >= 0 && iz < grid.BlocksZ) continue;
+                if (grid.Contains(ix, iz)) continue;
                 var rect = grid.BlockRect(ix, iz);
                 var center = grid.BlockRect(grid.HeroBlock.x, grid.HeroBlock.y).center;
                 int chunkKey = Mathf.RoundToInt((Mathf.Atan2(rect.center.y - center.y, rect.center.x - center.x) + Mathf.PI) / (Mathf.PI / 4f)) % 8;
@@ -45,7 +45,7 @@ namespace NycGame.EditorTools
 
                 if (landmarkBlocks.Contains(new Vector2Int(ix, iz))) continue;
 
-                int ring = Mathf.Max(Mathf.Max(-ix, ix - grid.BlocksX + 1), Mathf.Max(-iz, iz - grid.BlocksZ + 1));
+                int ring = Mathf.Max(Mathf.Max(-ix, ix - grid.BlocksX + 1), Mathf.Max(grid.MinRow - iz, iz - grid.BlocksZ + 1));
                 float outward = (ring - 1f) / (Rings - 1f);
                 foreach (var lot in CityGrid.SubdivideBlock(inner, rng, 22f, 48f))
                     BuildLot(mm, lot, Pick(rng, outward), rng, palette);

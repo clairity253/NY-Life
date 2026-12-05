@@ -201,9 +201,8 @@ namespace NycGame.EditorTools
         static bool InsideBlock(RoadNetwork network, Vector2 p)
         {
             var grid = network.grid;
-            for (int iz = 0; iz < grid.BlocksZ; iz++)
-            for (int ix = 0; ix < grid.BlocksX; ix++)
-                if (grid.BlockRect(ix, iz).Contains(p)) return true;
+            foreach (var at in grid.Blocks())
+                if (grid.BlockRect(at.x, at.y).Contains(p)) return true;
             return false;
         }
 

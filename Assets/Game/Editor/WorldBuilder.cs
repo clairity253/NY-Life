@@ -84,6 +84,7 @@ namespace NycGame.EditorTools
             var assets = LifeAssetBuilder.BuildAll();
             var shopInteriors = CityBuilder.Build(layout, world, assets.people);
             SkylineRing.Build(layout.CreateGrid(), layout.seed, world);
+            EmpireStateBuilder.Build(layout.CreateGrid(), world);
             HeroTowerBuilder.Build(world);
             var network = NycGame.Life.RoadNetwork.Build(layout.CreateGrid(), layout.sidewalkWidth);
             var furniture = StreetFurnitureBuilder.Build(network, world, layout.seed);
