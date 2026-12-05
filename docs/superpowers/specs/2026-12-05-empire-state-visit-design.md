@@ -23,20 +23,27 @@ realistic and richly decorated.
 Today the Empire State Building is skyline scenery in ring block `(hero.x, -3)`, three blocks south of the playable
 grid, at 80 % of its real footprint, with no streets, traffic or colliders.
 
-- The playable grid grows south so that blocks `z = -3 .. -1` along the hero column and its neighbours have streets,
-  sidewalks, traffic lights, trees and ordinary buildings, built by the existing city, street-dressing and traffic
-  code. Blocks outside the extension stay as far skyline.
+- The playable grid grows south by three full block rows (`z = -3 .. -1`, all five columns). The road network and
+  traffic only work on a rectangular grid, so the extension spans the whole width rather than only the hero column.
+  The new blocks get streets, sidewalks, traffic lights, trees and ordinary buildings from the existing city,
+  street-dressing and traffic code.
+- The new rows are generated after the existing ones, so every existing block, shop, plaza and tree stays exactly as
+  it is. The far skyline ring and the manhole covers are random filler and are reshuffled once.
 - The landmark validation that keeps landmarks off the playable grid allows the Empire State Building as the one
-  landmark standing in a playable block.
-- The Empire State Building moves to its real footprint, 129 × 57 m, with its long side and main entrance facing
-  the avenue on the Fifth Avenue side. Roof 381 m and tip 443 m are unchanged.
+  landmark standing in a playable block. Its block gets a sidewalk but no ordinary buildings.
+- In stage 2 the Empire State Building grows to 121 × 57 m. The real building is 129 m long, but a block only has
+  121 m inside its sidewalks. Its long side faces the cross streets and its short side faces Fifth Avenue, as in
+  real life, with the main entrance on the Fifth Avenue (east) side. Roof 381 m and tip 443 m are unchanged. In
+  stage 1 the existing skyline model stays, with colliders added so it can't be walked through.
 
 ### The limo
 
-- A black stretch limousine waits at the curb in front of the Meridian's main entrance, at the street end of the
-  lobby. It is a downloaded CC0/CC-BY model if a good one exists; otherwise it is built in code like the traffic
-  cars. It has working headlights and tail lights (`CarLights`).
-- A chauffeur (a Rocketbox man in a dark suit and cap) stands by the rear door; he gets in when the ride starts.
+- A black stretch limousine waits at the curb in front of the Meridian's main entrance. It is the game's black
+  Quaternius sedan (CC0) stretched by 3 m through the middle to 7.6 m, with a code-built cabin: leather benches,
+  walnut panels, a brass-trimmed bar, a glass partition and a soft light strip along the ceiling. It has working
+  headlights and tail lights (`CarLights`).
+- A chauffeur (Rocketbox `Business_Male_03` in his dark suit; there is no cap asset) stands by the rear door. He
+  gets in when the ride starts and stands by the door again on arrival.
 - The interact prompt on the rear door says "Ride to the Empire State Building". On use, the player and corgi get in
   (fade through the door; the player rides like an elevator rider, `BeginRide` on the limo), and the limo drives.
 - The route runs over the road network's lanes from the Meridian curb to the Empire State curb. The limo uses the
