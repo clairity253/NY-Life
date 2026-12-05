@@ -23,7 +23,7 @@ namespace NycGame.Player
         public static bool TouchSprint;
 
         static Vector2 touchLook;
-        static int jumpTap = -10, interactTap = -10, pauseTap = -10;
+        static int jumpTap = -10, interactTap = -10, pauseTap = -10, viewTap = -10, skipTap = -10;
 
         /// <summary>Adds a look drag, in mouse-pixel equivalents.</summary>
         public static void AddTouchLook(Vector2 delta) => touchLook += delta;
@@ -31,6 +31,11 @@ namespace NycGame.Player
         public static void TapJump() => jumpTap = Time.frameCount;
         public static void TapInteract() => interactTap = Time.frameCount;
         public static void TapPause() => pauseTap = Time.frameCount;
+        public static void TapChangeView() => viewTap = Time.frameCount;
+        public static void TapSkip() => skipTap = Time.frameCount;
+
+        /// <summary>True during a limo ride: the touch controls swap JUMP and RUN for VIEW and SKIP.</summary>
+        public static bool RideControls;
 
         public static Vector2 MoveVector => Vector2.ClampMagnitude((Move != null ? Move.ReadValue<Vector2>() : Vector2.zero) + TouchMove, 1f);
 
@@ -47,6 +52,8 @@ namespace NycGame.Player
         public static bool JumpPressed() => (Jump != null && Jump.WasPressedThisFrame()) || TakeTap(ref jumpTap);
         public static bool InteractPressed() => (Interact != null && Interact.WasPressedThisFrame()) || TakeTap(ref interactTap);
         public static bool PausePressed() => (Pause != null && Pause.WasPressedThisFrame()) || TakeTap(ref pauseTap);
+        public static bool ChangeViewPressed() => (ChangeView != null && ChangeView.WasPressedThisFrame()) || TakeTap(ref viewTap);
+        public static bool SkipPressed() => (Skip != null && Skip.WasPressedThisFrame()) || TakeTap(ref skipTap);
 
         // UI events may run before or after the reader in a frame, so a tap counts this frame or the next, once.
         static bool TakeTap(ref int frame)
@@ -63,6 +70,8 @@ namespace NycGame.Player
         public static InputAction Interact { get; private set; }
         public static InputAction Zoom { get; private set; }
         public static InputAction Pause { get; private set; }
+        public static InputAction ChangeView { get; private set; }
+        public static InputAction Skip { get; private set; }
 
         public static void EnsureEnabled()
         {
@@ -102,6 +111,15 @@ namespace NycGame.Player
             Pause.AddBinding("<Keyboard>/escape");
             Pause.AddBinding("<Gamepad>/start");
 
+            ChangeView = map.AddAction("ChangeView", InputActionType.Button);
+            ChangeView.AddBinding("<Keyboard>/c");
+            ChangeView.AddBinding("<Gamepad>/buttonNorth");
+
+            Skip = map.AddAction("Skip", InputActionType.Button);
+            Skip.AddBinding("<Keyboard>/enter");
+            Skip.AddBinding("<Keyboard>/numpadEnter");
+            Skip.AddBinding("<Gamepad>/buttonEast");
+
             map.Enable();
         }
 
@@ -111,8 +129,8 @@ namespace NycGame.Player
             map?.Dispose();
             map = null;
             TouchMove = touchLook = Vector2.zero;
-            TouchSprint = ForceTouch = false;
-            jumpTap = interactTap = pauseTap = -10;
+            TouchSprint = ForceTouch = RideControls = false;
+            jumpTap = interactTap = pauseTap = viewTap = skipTap = -10;
         }
     }
 }

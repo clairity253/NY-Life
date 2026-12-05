@@ -13,7 +13,20 @@ namespace NycGame.Tests
             GameInput.TouchMove = Vector2.zero;
             GameInput.TouchSprint = false;
             GameInput.ForceTouch = false;
+            GameInput.RideControls = false;
             GameInput.ConsumeLook();
+        }
+
+        [Test]
+        public void RideTaps_CountOnce_PerAction()
+        {
+            GameInput.TapChangeView();
+            Assert.IsTrue(GameInput.ChangeViewPressed());
+            Assert.IsFalse(GameInput.ChangeViewPressed());
+            GameInput.TapSkip();
+            Assert.IsFalse(GameInput.ChangeViewPressed(), "taps are per action");
+            Assert.IsTrue(GameInput.SkipPressed());
+            Assert.IsFalse(GameInput.SkipPressed());
         }
 
         [Test]

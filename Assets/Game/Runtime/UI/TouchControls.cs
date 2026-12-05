@@ -8,7 +8,7 @@ namespace NycGame.UI
 {
     /// <summary>
     /// On-screen controls for phones and tablets: a floating stick under the left thumb, drag-to-look on the right,
-    /// JUMP and RUN buttons and a pause button. They feed <see cref="GameInput"/> and show only while playing.
+    /// JUMP and RUN buttons (VIEW and SKIP during a limo ride) and a pause button. They feed <see cref="GameInput"/> and show only while playing.
     /// A sideways-phone hint covers everything in portrait. Sits under <see cref="GameUI"/>'s canvas, so its menus,
     /// cards and the tappable prompt win.
     /// </summary>
@@ -27,6 +27,8 @@ namespace NycGame.UI
         GameObject controls, portraitHint;
         RectTransform root;
         Image runImage;
+        GameObject[] walkButtons, rideButtons;
+        bool showingRide;
 
         public static TouchControls Create(Transform parent)
         {
@@ -44,6 +46,12 @@ namespace NycGame.UI
             {
                 controls.SetActive(playing);
                 if (!playing) GameInput.TouchMove = Vector2.zero;
+            }
+            if (GameInput.RideControls != showingRide)
+            {
+                showingRide = GameInput.RideControls;
+                foreach (var b in walkButtons) b.SetActive(!showingRide);
+                foreach (var b in rideButtons) b.SetActive(showingRide);
             }
             portraitHint.SetActive(Screen.height > Screen.width);
             runImage.color = GameInput.TouchSprint ? new Color(Accent.r, Accent.g, Accent.b, 0.7f) : ButtonColor;
@@ -103,6 +111,13 @@ namespace NycGame.UI
             run.AddComponent<TapButton>().onTap = () => GameInput.TouchSprint = !GameInput.TouchSprint;
             var pause = RoundButton("II", new Vector2(1f, 1f), new Vector2(-110f, -190f), 110f);
             pause.AddComponent<TapButton>().onTap = GameInput.TapPause;
+            var view = RoundButton("VIEW", new Vector2(1f, 0f), new Vector2(-190f, 190f), 190f);
+            view.AddComponent<TapButton>().onTap = GameInput.TapChangeView;
+            var skip = RoundButton("SKIP", new Vector2(1f, 0f), new Vector2(-400f, 130f), 150f);
+            skip.AddComponent<TapButton>().onTap = GameInput.TapSkip;
+            walkButtons = new[] { jump, run };
+            rideButtons = new[] { view, skip };
+            foreach (var b in rideButtons) b.SetActive(false);
             controls.SetActive(false);
 
             var hintCanvas = new GameObject("PortraitHint", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
