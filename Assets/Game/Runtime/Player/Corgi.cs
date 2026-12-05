@@ -13,6 +13,7 @@ namespace NycGame.Player
         const float TurnRate = 540f;  // degrees per second
         const float StepHeight = 0.45f;
         const float Radius = 0.12f;
+        const float GroundReach = 6f; // how far below itself the corgi looks for ground
 
         static readonly int SpeedId = Animator.StringToHash("Speed");
         static readonly int SitId = Animator.StringToHash("Sit");
@@ -98,7 +99,16 @@ namespace NycGame.Player
                 if (distance > 1e-3f && speed > 0.01f) Move(to / distance, Mathf.Min(speed * dt, distance), dt);
             }
             else speed = 0f;
+            Settle();
             Animate(dt);
+        }
+
+        /// <summary>Drops onto the ground below, e.g. after snapping into a slot while the player was still in the air.</summary>
+        void Settle()
+        {
+            var at = transform.position;
+            if (Physics.Raycast(at + Vector3.up * 0.3f, Vector3.down, out var hit, GroundReach, mask, QueryTriggerInteraction.Ignore) && hit.point.y < at.y - 0.01f)
+                transform.position = new Vector3(at.x, hit.point.y, at.z);
         }
 
         void Ride(Transform p)
@@ -135,7 +145,7 @@ namespace NycGame.Player
 
         Vector3 Ground(Vector3 at, float fallbackY)
         {
-            if (Physics.Raycast(at + Vector3.up * 1f, Vector3.down, out var hit, 3f, mask, QueryTriggerInteraction.Ignore)) return hit.point;
+            if (Physics.Raycast(at + Vector3.up * 1f, Vector3.down, out var hit, 1f + GroundReach, mask, QueryTriggerInteraction.Ignore)) return hit.point;
             at.y = fallbackY;
             return at;
         }
