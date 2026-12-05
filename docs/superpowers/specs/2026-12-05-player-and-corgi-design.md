@@ -57,9 +57,10 @@ asset, saved as `Assets/ThirdParty/Corgi/Corgi.fbx` plus a 2048 texture:
 - Decimate from 111k to about 15k triangles; keep the 8K texture's look by downsizing it to 2048.
 - Scale to a real Pembroke: about 0.75 m nose to tail, about 0.3 m at the shoulder. Face +Z, feet
   on the ground at the origin.
-- Armature: root, hips, three spine bones, chest, neck, head, jaw, two ears, four legs (upper,
-  lower, paw), four tail bones. Automatic weights, with the legs and ears checked so they do not
-  drag the body.
+- Armature: root, hips, spine, chest, neck, head, two ears, four legs (upper, lower, paw, each
+  driven by an IK target so paws stay planted), and two tail bones (a corgi's tail is a stub).
+  Distance-based weights, with the legs and ears kept to their own regions so they do not drag
+  the body.
 - Clips, keyframed by the script, all in place:
 
 | Clip | Length | Loop | Notes |
@@ -86,9 +87,9 @@ driving SitDown, SitIdle and StandUp).
 - **Sit:** once the player has been still for 1 s and the corgi is in its slot, it turns to face the
   player and sits. When the player moves it stands up and follows.
 - **Catch up:** if the corgi is more than 12 m away, more than 2.5 m above or below the player
-  (elevator, stairs), or a cinematic or teleport moves the player, it reappears in its slot out of
-  the camera's view where possible. Elevator rides and `Evening` cinematics call a `Corgi.SnapToPlayer`
-  hook when they end.
+  (elevator, stairs), or a cinematic or teleport moves the player, it reappears in its slot.
+  `PlayerController.Teleport` raises a `Teleported` event the corgi listens to. During an elevator
+  ride (`PlayerController.IsRiding`) it rides along, sitting at the player's side.
 - Spawned with the player in every scene and floor (streets, lobby, elevator, penthouse, party).
   It does not trigger interactions, pickups or guest reactions.
 
