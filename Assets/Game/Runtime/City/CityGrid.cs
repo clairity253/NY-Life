@@ -5,7 +5,8 @@ namespace NycGame.City
 {
     /// <summary>
     /// Street-grid math in world XZ (Rect.x = world X, Rect.y = world Z). Avenues separate blocks
-    /// along X; cross streets separate them along Z. The grid starts at the origin.
+    /// along X; cross streets separate them along Z. Block row 0 starts at the origin; <see cref="SouthRows"/>
+    /// extra rows (-1, -2, ...) extend the grid to negative Z, so the original blocks keep their positions.
     /// </summary>
     public class CityGrid
     {
@@ -15,8 +16,9 @@ namespace NycGame.City
         public float BlockZ { get; }
         public float AvenueWidth { get; }
         public float StreetWidth { get; }
+        public int SouthRows { get; }
 
-        public CityGrid(int blocksX, int blocksZ, float blockX, float blockZ, float avenueWidth, float streetWidth)
+        public CityGrid(int blocksX, int blocksZ, float blockX, float blockZ, float avenueWidth, float streetWidth, int southRows = 0)
         {
             BlocksX = blocksX;
             BlocksZ = blocksZ;
@@ -24,11 +26,38 @@ namespace NycGame.City
             BlockZ = blockZ;
             AvenueWidth = avenueWidth;
             StreetWidth = streetWidth;
+            SouthRows = southRows;
         }
+
+        float PitchZ => BlockZ + StreetWidth;
+
+        /// <summary>The southernmost block row.</summary>
+        public int MinRow => -SouthRows;
+        public int RowCount => BlocksZ + SouthRows;
+        /// <summary>World Z of the grid's south edge (the outer side of its southernmost cross street).</summary>
+        public float MinZ => -SouthRows * PitchZ;
 
         public Vector2 TotalSize => new Vector2(
             BlocksX * BlockX + (BlocksX + 1) * AvenueWidth,
-            BlocksZ * BlockZ + (BlocksZ + 1) * StreetWidth);
+            RowCount * BlockZ + (RowCount + 1) * StreetWidth);
+
+        public Rect Bounds => new Rect(new Vector2(0f, MinZ), TotalSize);
+
+        public bool Contains(int ix, int iz) => ix >= 0 && ix < BlocksX && iz >= MinRow && iz < BlocksZ;
+
+        /// <summary>
+        /// Every block: the original rows first, in their original order, then the south rows from -1 down. Seeded
+        /// generation that walks this order leaves the original blocks exactly as they were.
+        /// </summary>
+        public IEnumerable<Vector2Int> Blocks()
+        {
+            for (int iz = 0; iz < BlocksZ; iz++)
+            for (int ix = 0; ix < BlocksX; ix++)
+                yield return new Vector2Int(ix, iz);
+            for (int iz = -1; iz >= MinRow; iz--)
+            for (int ix = 0; ix < BlocksX; ix++)
+                yield return new Vector2Int(ix, iz);
+        }
 
         public Vector2Int HeroBlock => new Vector2Int(BlocksX / 2, BlocksZ / 2);
 
@@ -38,14 +67,14 @@ namespace NycGame.City
             BlockX,
             BlockZ);
 
-        /// <summary>Avenues (full Z length) first, then cross streets (full X length).</summary>
+        /// <summary>Avenues (full Z length) first, then cross streets (full X length), south to north.</summary>
         public IEnumerable<Rect> StreetRects()
         {
             var size = TotalSize;
             for (int i = 0; i <= BlocksX; i++)
-                yield return new Rect(i * (BlockX + AvenueWidth), 0f, AvenueWidth, size.y);
-            for (int i = 0; i <= BlocksZ; i++)
-                yield return new Rect(0f, i * (BlockZ + StreetWidth), size.x, StreetWidth);
+                yield return new Rect(i * (BlockX + AvenueWidth), MinZ, AvenueWidth, size.y);
+            for (int i = 0; i <= RowCount; i++)
+                yield return new Rect(0f, MinZ + i * PitchZ, size.x, StreetWidth);
         }
 
         /// <summary>

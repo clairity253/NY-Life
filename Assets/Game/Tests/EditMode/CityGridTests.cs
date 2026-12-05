@@ -40,6 +40,47 @@ namespace NycGame.Tests
             Assert.AreEqual(12, streets.Count);
         }
 
+        static CityGrid South() => new CityGrid(5, 5, 130f, 100f, 30f, 20f, 3);
+
+        [Test]
+        public void SouthRows_ExtendTheGridBelowZero_AndKeepTheOriginalBlocks()
+        {
+            var g = South();
+            Assert.AreEqual(new Vector2(830f, 980f), g.TotalSize);
+            Assert.AreEqual(new Rect(0f, -360f, 830f, 980f), g.Bounds);
+            Assert.AreEqual(MakeGrid().BlockRect(2, 2), g.BlockRect(2, 2));
+            Assert.AreEqual(new Rect(30f, -340f, 130f, 100f), g.BlockRect(0, -3));
+            Assert.AreEqual(new Vector2Int(2, 2), g.HeroBlock);
+            Assert.AreEqual(-3, g.MinRow);
+            Assert.AreEqual(8, g.RowCount);
+            Assert.IsTrue(g.Contains(2, -3));
+            Assert.IsFalse(g.Contains(2, -4));
+            Assert.IsFalse(g.Contains(2, 5));
+            Assert.IsFalse(g.Contains(-1, 0));
+        }
+
+        [Test]
+        public void Blocks_ListTheOriginalRowsFirst()
+        {
+            var list = South().Blocks().ToList();
+            Assert.AreEqual(40, list.Count);
+            CollectionAssert.AreEqual(MakeGrid().Blocks().ToList(), list.Take(25).ToList());
+            Assert.AreEqual(new Vector2Int(0, 0), list[0]);
+            Assert.AreEqual(new Vector2Int(4, 4), list[24]);
+            Assert.AreEqual(new Vector2Int(0, -1), list[25]);
+            Assert.AreEqual(new Vector2Int(4, -3), list[39]);
+        }
+
+        [Test]
+        public void StreetRects_SpanTheSouthRows()
+        {
+            var rects = South().StreetRects().ToList();
+            Assert.AreEqual(6 + 9, rects.Count);
+            Assert.AreEqual(new Rect(0f, -360f, 30f, 980f), rects[0]);
+            Assert.AreEqual(new Rect(0f, -360f, 830f, 20f), rects[6]);
+            Assert.AreEqual(new Rect(0f, 0f, 830f, 20f), rects[9]);
+        }
+
         [Test]
         public void SubdivideBlock_LotsCoverInnerRectWithoutGaps()
         {
