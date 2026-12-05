@@ -1,0 +1,70 @@
+using NUnit.Framework;
+using NycGame.EditorTools;
+using UnityEditor;
+using UnityEngine;
+
+namespace NycGame.Tests
+{
+    public class CharacterAssetTests
+    {
+        static readonly string[] Avatars =
+        {
+            "Business_Male_01", "Business_Male_02", "Business_Male_03", "Business_Male_05",
+            "Business_Female_01", "Business_Female_02", "Business_Female_03",
+        };
+        static readonly string[] Loops = { "m_idle_neutral_01", "m_walk_neutral_01", "m_run_neutral_01", "m_claphands_01", "f_idle_neutral_01", "f_claphands_01" };
+
+        [Test]
+        public void RocketboxAvatars_AreHumanoidWithOnlyTheDetailedMesh()
+        {
+            foreach (var name in Avatars)
+            {
+                var avatar = AssetDatabase.LoadAssetAtPath<Avatar>(CharacterImport.AvatarFbx(name));
+                Assert.NotNull(avatar, name);
+                Assert.IsTrue(avatar.isHuman && avatar.isValid, name);
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterImport.AvatarFbx(name));
+                var skins = model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                Assert.IsNotEmpty(skins, name);
+                foreach (var s in skins)
+                {
+                    string n = s.name.ToLowerInvariant();
+                    Assert.IsFalse(n.Contains("poly") && !n.Contains("hipoly"), $"{name}: {s.name}");
+                }
+            }
+        }
+
+        [Test]
+        public void RocketboxClips_AreHumanoidLoops()
+        {
+            foreach (var name in Loops)
+            {
+                var clip = CharacterImport.FindClip(CharacterImport.AnimationFbx(name));
+                Assert.IsTrue(clip.isHumanMotion, name);
+                Assert.IsTrue(clip.isLooping, name);
+            }
+        }
+
+        [Test]
+        public void UalJump_HasStartLoopAndLand()
+        {
+            Assert.IsFalse(CharacterImport.FindClip(CharacterImport.UalPath, "Jump_Start").isLooping);
+            Assert.IsTrue(CharacterImport.FindClip(CharacterImport.UalPath, "Jump_Loop").isLooping);
+            Assert.IsFalse(CharacterImport.FindClip(CharacterImport.UalPath, "Jump_Land").isLooping);
+            Assert.IsTrue(CharacterImport.FindClip(CharacterImport.UalPath, "Jump_Start").isHumanMotion);
+        }
+
+        [Test]
+        public void Corgi_HasItsClipsAndStaysLight()
+        {
+            string model = CharacterImport.CorgiRoot + "/Corgi.fbx";
+            foreach (var name in new[] { "Idle", "Walk", "Trot", "Run", "SitIdle" })
+                Assert.IsTrue(CharacterImport.FindClip(model, name).isLooping, name);
+            foreach (var name in new[] { "SitDown", "StandUp" })
+                Assert.IsFalse(CharacterImport.FindClip(model, name).isLooping, name);
+            var skin = AssetDatabase.LoadAssetAtPath<GameObject>(model).GetComponentInChildren<SkinnedMeshRenderer>(true);
+            Assert.Less(skin.sharedMesh.triangles.Length / 3, 20000);
+            var size = skin.sharedMesh.bounds.size * skin.transform.lossyScale.x;
+            Assert.AreEqual(0.75f, Mathf.Max(size.x, size.y, size.z), 0.06f, "nose to rump");
+        }
+    }
+}
