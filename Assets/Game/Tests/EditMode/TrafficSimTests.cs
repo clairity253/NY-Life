@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using NycGame.City;
+using NycGame.EditorTools;
 using NycGame.Life;
+using NycGame.Limo;
 using UnityEngine;
 
 namespace NycGame.Tests
@@ -42,6 +44,45 @@ namespace NycGame.Tests
                 sim.Tick(0.05f);
                 each?.Invoke();
             }
+        }
+
+        [Test]
+        public void RoutedCar_FollowsItsRoute_AndStopsAtItsStop()
+        {
+            var grid = new CityGrid(5, 5, 130f, 100f, 30f, 20f, 3);
+            var net = RoadNetwork.Build(grid, 4.5f);
+            var lights = new SignalController(new SignalTiming(), new float[net.IntersectionCount]);
+            var traffic = new TrafficSim(net, lights, 7);
+            var route = LimoRoute.Plan(net, LimoLayout.Meridian(grid), LimoLayout.Empire(grid));
+            var car = traffic.SpawnRouted(route.segments, route.startDistance, LimoLayout.Length, route.stopDistance);
+            Assert.IsTrue(car.pinned);
+
+            var visited = new List<int> { car.segment };
+            for (int i = 0; i < 6000 && !traffic.HasArrived(car); i++)
+            {
+                lights.Tick(0.1f);
+                traffic.Tick(0.1f);
+                if (car.segment != visited[visited.Count - 1]) visited.Add(car.segment);
+            }
+            Assert.IsTrue(traffic.HasArrived(car), "reached its stop within ten minutes");
+            CollectionAssert.AreEqual(route.segments, visited);
+            Assert.AreEqual(route.stopDistance, car.distance, 1f);
+        }
+
+        [Test]
+        public void HeldCar_StaysPut_AndTrafficQueuesBehindIt()
+        {
+            Setup(new SignalTiming { avenueGreen = 200f });
+            var lane = NorthLane();
+            var limo = sim.SpawnRouted(new[] { lane.id }, 60f, 7.6f, 90f);
+            limo.hold = true;
+            var follower = sim.Spawn(lane.id, 10f, 0, 4.6f);
+            Assert.IsFalse(follower.pinned);
+            follower.speed = 8f;
+            Run(20f);
+            Assert.AreEqual(60f, limo.distance, 1e-4f);
+            Assert.Less(follower.distance, 60f - 7.6f - TrafficSim.MinGap + 0.5f);
+            Assert.Less(follower.speed, 0.3f);
         }
 
         [Test]

@@ -202,9 +202,9 @@ namespace NycGame.Life
         void Recycle(Vector2 player)
         {
             carScratch.Clear();
-            carScratch.AddRange(Traffic.Stuck);
+            foreach (var car in Traffic.Stuck) if (!car.pinned) carScratch.Add(car);
             foreach (var car in Traffic.Cars)
-                if (carRing.ShouldRecycle(player, car.position)) carScratch.Add(car);
+                if (!car.pinned && carRing.ShouldRecycle(player, car.position)) carScratch.Add(car);
             foreach (var car in carScratch)
             {
                 if (!Traffic.Cars.Contains(car)) continue;

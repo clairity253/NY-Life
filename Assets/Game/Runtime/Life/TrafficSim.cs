@@ -26,6 +26,14 @@ namespace NycGame.Life
         /// <summary>Centre of the car on the ground plane (x, z) and its heading.</summary>
         public Vector2 position, forward = Vector2.up;
         public object tag;
+        /// <summary>A planned drive (segment ids in order, none repeated); null for ordinary traffic, which turns at random.</summary>
+        public int[] route;
+        /// <summary>Front-bumper distance along a routed car's last lane where it stops.</summary>
+        public float stopAt = -1f;
+        /// <summary>Never recycled or cleared as stuck: the player's limo.</summary>
+        public bool pinned;
+        /// <summary>Holds the car where it is while the limo pulls out of or into the curb; traffic still sees it.</summary>
+        public bool hold;
 
         internal Car leader;
         internal bool holding;
@@ -110,6 +118,33 @@ namespace NycGame.Life
             return car;
         }
 
+        /// <summary>Spawns a pinned car that drives <paramref name="route"/> and stops <paramref name="stopAt"/> along its last lane.</summary>
+        public Car SpawnRouted(int[] route, float distance, float length, float stopAt)
+        {
+            var car = new Car
+            {
+                id = nextId++,
+                model = -1,
+                length = length,
+                segment = route[0],
+                distance = distance,
+                route = route,
+                stopAt = stopAt,
+                pinned = true,
+            };
+            car.next = Following(car, car.segment);
+            car.next2 = car.next >= 0 ? Following(car, car.next) : -1;
+            Cars.Add(car);
+            Insert(car);
+            UpdatePose(car);
+            return car;
+        }
+
+        /// <summary>True once a routed car stands at its stop.</summary>
+        public bool HasArrived(Car car) =>
+            car.route != null && car.next < 0 && car.segment == car.route[car.route.Length - 1]
+            && car.distance >= car.stopAt - 0.6f && car.speed < StoppedSpeed;
+
         public void Despawn(Car car)
         {
             if (!Cars.Remove(car)) return;
@@ -122,7 +157,7 @@ namespace NycGame.Life
         public void SetNext(Car car, int connector)
         {
             car.next = connector;
-            car.next2 = Following(connector);
+            car.next2 = Following(car, connector);
         }
 
         /// <summary>True when no car body lies within <paramref name="clearance"/> of a car placed at this distance.</summary>
@@ -195,6 +230,13 @@ namespace NycGame.Life
 
         void Plan(Car car, float dt)
         {
+            if (car.hold)
+            {
+                car.pendingTravel = 0f;
+                car.pendingSpeed = 0f;
+                car.pendingBlock = BlockReason.None;
+                return;
+            }
             var seg = net.segments[car.segment];
             float remaining = seg.length - car.distance;
             float v = car.speed;
@@ -221,7 +263,8 @@ namespace NycGame.Life
             }
             else if (seg.kind == SegmentKind.Lane && car.next < 0)
             {
-                obstacles.Add(new Obstacle { gap = remaining, speed = 0f, s0 = 0.4f, timeGap = 1f, margin = 0.8f, reason = BlockReason.Leader });
+                float end = car.stopAt >= 0f ? Mathf.Min(car.stopAt, seg.length) : seg.length;
+                obstacles.Add(new Obstacle { gap = end - car.distance, speed = 0f, s0 = 0.4f, timeGap = 1f, margin = 0.8f, reason = BlockReason.Leader });
             }
 
             if (PlayerOnRoad && PlayerAhead(car, out float along))
@@ -394,7 +437,7 @@ namespace NycGame.Life
                 car.committed = false;
                 car.holding = false;
                 car.next = car.next2;
-                car.next2 = car.next >= 0 ? Following(car.next) : -1;
+                car.next2 = car.next >= 0 ? Following(car, car.next) : -1;
             }
             car.distance = Mathf.Min(car.distance, net.segments[car.segment].length);
             Insert(car);
@@ -434,6 +477,13 @@ namespace NycGame.Life
                 if (pick <= 0f) return c;
             }
             return seg.next[seg.next.Count - 1];
+        }
+
+        int Following(Car car, int segment)
+        {
+            if (car.route == null) return Following(segment);
+            int i = System.Array.IndexOf(car.route, segment);
+            return i >= 0 && i + 1 < car.route.Length ? car.route[i + 1] : -1;
         }
 
         static float Weight(Turn turn, int straight, int rights, int lefts)
