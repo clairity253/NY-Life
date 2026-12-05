@@ -8,7 +8,7 @@ namespace NycGame.EditorTools
 {
     /// <summary>
     /// Builds the player prefab: controller, camera target, interaction and area tracking, and the rigged man in a black
-    /// suit from <see cref="PlayerRigBuilder"/> with his <see cref="PlayerAnimator"/>.
+    /// suit from <see cref="PlayerRigBuilder"/> with his <see cref="PlayerAnimator"/>, and his corgi (<see cref="CorgiCompanion"/>).
     /// </summary>
     public static class SuitedManBuilder
     {
@@ -36,6 +36,8 @@ namespace NycGame.EditorTools
             SerializedTools.Set(controller, "cameraTarget", cameraTarget);
             root.AddComponent<AreaTracker>();
             root.AddComponent<Interactor>();
+            var companion = root.AddComponent<CorgiCompanion>();
+            SerializedTools.Set(companion, "corgiPrefab", CorgiBuilder.BuildPrefab());
 
             // The controller rests skinWidth above whatever it stands on, so the soles sit that far below its capsule.
             PlayerRigBuilder.Build(root, cc.center.y - cc.height * 0.5f - cc.skinWidth);

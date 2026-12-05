@@ -107,12 +107,16 @@ namespace NycGame.Player
             IsRiding = false;
         }
 
+        /// <summary>Raised after <see cref="Teleport"/> moves the player.</summary>
+        public event System.Action Teleported;
+
         public void Teleport(Vector3 position, float facingYaw)
         {
             controller.enabled = false;
             transform.SetPositionAndRotation(position, Quaternion.Euler(0f, facingYaw, 0f));
             yaw = facingYaw;
             controller.enabled = true;
+            Teleported?.Invoke();
         }
     }
 }

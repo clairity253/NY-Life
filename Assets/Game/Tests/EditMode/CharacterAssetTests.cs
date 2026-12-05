@@ -87,6 +87,25 @@ namespace NycGame.Tests
         }
 
         [Test]
+        public void Corgi_IsWiredToThePlayer()
+        {
+            var player = AssetDatabase.LoadAssetAtPath<GameObject>(SuitedManBuilder.PrefabPath);
+            var companion = player.GetComponent<NycGame.Player.CorgiCompanion>();
+            Assert.NotNull(companion);
+            var corgi = (NycGame.Player.Corgi)new SerializedObject(companion).FindProperty("corgiPrefab").objectReferenceValue;
+            Assert.NotNull(corgi);
+            var animator = (Animator)new SerializedObject(corgi).FindProperty("animator").objectReferenceValue;
+            Assert.NotNull(animator);
+            var controller = (UnityEditor.Animations.AnimatorController)animator.runtimeAnimatorController;
+            CollectionAssert.AreEquivalent(new[] { "Speed", "Sit" }, System.Array.ConvertAll(controller.parameters, p => p.name));
+            Assert.AreEqual(LayerMask.NameToLayer("Player"), corgi.gameObject.layer);
+            var head = animator.transform.GetComponentsInChildren<Transform>(true);
+            var headBone = System.Array.Find(head, t => t.name == "head");
+            Assert.NotNull(headBone);
+            Assert.Greater(corgi.transform.InverseTransformPoint(headBone.position).z, 0.1f, "faces +Z");
+        }
+
+        [Test]
         public void Corgi_HasItsClipsAndStaysLight()
         {
             string model = CharacterImport.CorgiRoot + "/Corgi.fbx";

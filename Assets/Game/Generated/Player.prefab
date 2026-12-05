@@ -2447,6 +2447,7 @@ GameObject:
   - component: {fileID: 56476340322498084}
   - component: {fileID: 2278078295355187668}
   - component: {fileID: 614252389467756457}
+  - component: {fileID: 678137677674465093}
   - component: {fileID: 7941365793215348380}
   m_Layer: 8
   m_Name: Player
@@ -2546,6 +2547,19 @@ MonoBehaviour:
   reach: 1.4
   forwardOffset: 0.7
   height: 1.2
+--- !u!114 &678137677674465093
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6800057636646903015}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cda248f95e11b546971552910f0b508, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: NycGame.Runtime::NycGame.Player.CorgiCompanion
+  corgiPrefab: {fileID: 3694378942748996792, guid: 548dfda7f6d2893438588c7640555dc7, type: 3}
 --- !u!114 &7941365793215348380
 MonoBehaviour:
   m_ObjectHideFlags: 0
