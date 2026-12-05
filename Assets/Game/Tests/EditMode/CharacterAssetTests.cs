@@ -54,6 +54,39 @@ namespace NycGame.Tests
         }
 
         [Test]
+        public void PlayerPrefab_IsTheHumanoidRocketboxMan()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SuitedManBuilder.PrefabPath);
+            var rig = prefab.GetComponent<NycGame.Player.PlayerAnimator>();
+            Assert.NotNull(rig);
+            var so = new SerializedObject(rig);
+            foreach (var field in new[] { "animator", "torso", "neck", "head", "rightHand", "rightForearm" })
+                Assert.NotNull(so.FindProperty(field).objectReferenceValue, field);
+            var animator = (Animator)so.FindProperty("animator").objectReferenceValue;
+            Assert.IsTrue(animator.avatar != null && animator.avatar.isHuman);
+            StringAssert.Contains("Business_Male_01", animator.gameObject.name);
+            var bounds = new Bounds(prefab.transform.position, Vector3.zero);
+            foreach (var r in prefab.GetComponentsInChildren<SkinnedMeshRenderer>()) bounds.Encapsulate(r.bounds);
+            Assert.AreEqual(1.82f, bounds.size.y, 0.15f);
+        }
+
+        [Test]
+        public void PartyGuests_AreRocketboxPeopleWithIdleAndClap()
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PartyGuestBuilder.Folder}/Guest_{i}.prefab");
+                Assert.NotNull(prefab, $"Guest_{i}");
+                var animator = prefab.GetComponentInChildren<Animator>();
+                Assert.IsTrue(animator.avatar != null && animator.avatar.isHuman, $"Guest_{i}");
+                StringAssert.StartsWith("Business_", animator.gameObject.name);
+                var controller = (UnityEditor.Animations.AnimatorController)animator.runtimeAnimatorController;
+                var states = System.Array.ConvertAll(controller.layers[0].stateMachine.states, s => s.state.name);
+                CollectionAssert.IsSubsetOf(new[] { "Idle", "Clap" }, states);
+            }
+        }
+
+        [Test]
         public void Corgi_HasItsClipsAndStaysLight()
         {
             string model = CharacterImport.CorgiRoot + "/Corgi.fbx";

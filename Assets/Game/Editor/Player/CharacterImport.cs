@@ -7,7 +7,7 @@ namespace NycGame.EditorTools
     /// <summary>
     /// Import rules for the character files: Rocketbox people and clips and the Quaternius Universal Animation Library
     /// as Humanoid, the Blender-made corgi as Generic. Only the Rocketbox "hipoly" mesh is kept, clip loops follow their
-    /// names, and the walk keeps its vertical bob while the jump drops its built-in rise (the CharacterController jumps).
+    /// names, and root height and rotation are baked into the pose so the in-place clips keep their bob and crouch.
     /// </summary>
     public class CharacterImport : AssetPostprocessor
     {
@@ -41,6 +41,7 @@ namespace NycGame.EditorTools
             m.importLights = false;
             m.importVisibility = false;
             m.importBlendShapes = false;
+            m.importTangents = ModelImporterTangents.CalculateMikk; // the FBX tangents break the mirrored face halves
             m.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription; // slot names only; builders replace them
             m.animationType = kind == Kind.Corgi ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.Human;
             m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
@@ -63,7 +64,7 @@ namespace NycGame.EditorTools
                 c.loopPose = loop && kind != Kind.Corgi; // the corgi's loops are keyed seamless
                 c.lockRootRotation = true;
                 c.lockRootPositionXZ = true;
-                c.lockRootHeightY = kind != Kind.Ual;
+                c.lockRootHeightY = true; // unbaked, Humanoid drops the body by the root's height (0.4 m in Jump_Start)
                 c.keepOriginalOrientation = true;
                 c.keepOriginalPositionXZ = true;
                 c.keepOriginalPositionY = true;
