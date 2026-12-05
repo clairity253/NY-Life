@@ -271,5 +271,16 @@ namespace NycGame.Tests
             Assert.IsFalse(sim.IsFree(lane.id, 42f, 8f));
             Assert.IsTrue(sim.IsFree(lane.id, 60f, 8f));
         }
+
+        [Test]
+        public void IsFreeChecksBehindAndAheadSeparately()
+        {
+            Setup();
+            var lane = NorthLane();
+            sim.Spawn(lane.id, 40f, 0, 4.6f);
+            Assert.IsTrue(sim.IsFree(lane.id, 20f, 30f, 4f), "a car well ahead is driving away");
+            Assert.IsFalse(sim.IsFree(lane.id, 33f, 30f, 4f), "too close behind the car ahead");
+            Assert.IsFalse(sim.IsFree(lane.id, 60f, 30f, 4f), "a car close behind could not stop");
+        }
     }
 }

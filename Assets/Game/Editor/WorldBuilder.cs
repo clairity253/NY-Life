@@ -99,7 +99,8 @@ namespace NycGame.EditorTools
             var audio = new GameObject("AmbientAudio").AddComponent<AmbientAudio>();
             SerializedTools.Set(audio, "areaTracker", player.GetComponent<AreaTracker>());
 
-            BuildCityLife(layout, player.transform, furniture, assets);
+            var life = BuildCityLife(layout, player.transform, furniture, assets);
+            LimoBuilder.Place(world, layout.CreateGrid(), life, player.GetComponent<PlayerController>(), assets.limo);
 
             var streamer = new GameObject("ShopInteriorStreamer").AddComponent<ShopInteriorStreamer>();
             streamer.player = player.transform;
@@ -115,7 +116,7 @@ namespace NycGame.EditorTools
             EditorSceneManager.SaveScene(scene, CityScene);
         }
 
-        static void BuildCityLife(CityLayout layout, Transform player, StreetFurniture furniture, LifeAssets assets)
+        static NycGame.Life.CityLife BuildCityLife(CityLayout layout, Transform player, StreetFurniture furniture, LifeAssets assets)
         {
             var go = new GameObject("CityLife");
             var life = go.AddComponent<NycGame.Life.CityLife>();
@@ -147,6 +148,7 @@ namespace NycGame.EditorTools
             SerializedTools.Set(pigeons, "life", life);
             SerializedTools.Set(pigeons, "player", player);
             SerializedTools.Set(pigeons, "pigeonPrefab", assets.pigeon);
+            return life;
         }
 
         static void BuildPenthouseScene()

@@ -1,5 +1,6 @@
 using NycGame.Core;
 using NycGame.UI;
+using Unity.Cinemachine;
 using UnityEngine;
 
 namespace NycGame.Player
@@ -115,6 +116,16 @@ namespace NycGame.Player
             controller.enabled = false;
             transform.SetPositionAndRotation(position, Quaternion.Euler(0f, facingYaw, 0f));
             yaw = facingYaw;
+            if (cameraTarget != null)
+            {
+                cameraTarget.rotation = Quaternion.Euler(pitch, yaw, 0f);
+                // Snap the follow camera instead of letting its damping sweep in from the old spot.
+                for (int i = 0; i < CinemachineCore.VirtualCameraCount; i++)
+                {
+                    var cam = CinemachineCore.GetVirtualCamera(i);
+                    if (cam.Follow == cameraTarget) cam.PreviousStateIsValid = false;
+                }
+            }
             controller.enabled = true;
             Teleported?.Invoke();
         }

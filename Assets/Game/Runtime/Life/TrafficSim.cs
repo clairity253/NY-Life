@@ -161,10 +161,13 @@ namespace NycGame.Life
         }
 
         /// <summary>True when no car body lies within <paramref name="clearance"/> of a car placed at this distance.</summary>
-        public bool IsFree(int segment, float distance, float clearance)
+        public bool IsFree(int segment, float distance, float clearance) => IsFree(segment, distance, clearance, clearance);
+
+        /// <summary>True when no car body lies within <paramref name="behind"/> before or <paramref name="ahead"/> after this distance.</summary>
+        public bool IsFree(int segment, float distance, float behind, float ahead)
         {
             foreach (var c in occupancy[segment])
-                if (c.distance > distance - clearance && c.distance - c.length < distance + clearance)
+                if (c.distance > distance - behind && c.distance - c.length < distance + ahead)
                     return false;
             return true;
         }
