@@ -34,7 +34,7 @@ namespace NycGame.EditorTools
             var heroCenter = grid.BlockRect(hero.x, hero.y).center;
             var list = new List<LandmarkPlacement>
             {
-                InBlock(grid, Landmark.EmpireState, hero.x, -3, new Vector2(129f, 57f) * 0.8f, 381f, 443f),
+                InBlock(grid, Landmark.EmpireState, EmpireStateBlock(grid).x, EmpireStateBlock(grid).y, new Vector2(129f, 57f) * 0.8f, 381f, 443f),
                 InBlock(grid, Landmark.Chrysler, grid.BlocksX + 1, hero.y, new Vector2(60f, 60f), 280f, 319f),
                 InBlock(grid, Landmark.PencilA, hero.x, grid.BlocksZ + 2, new Vector2(26f, 23f), 205f, 205f),
                 InBlock(grid, Landmark.PencilB, hero.x - 1, grid.BlocksZ + 1, new Vector2(25f, 19f), 192f, 192f),
@@ -51,6 +51,9 @@ namespace NycGame.EditorTools
             foreach (var p in list) Validate(p, grid);
             return list;
         }
+
+        /// <summary>The block the Empire State Building stands in: three rows south of the playable grid's original edge.</summary>
+        public static Vector2Int EmpireStateBlock(CityGrid grid) => new Vector2Int(grid.HeroBlock.x, -3);
 
         /// <summary>Ring block the landmark stands in (outside the ring range for One World Trade).</summary>
         public static Vector2Int BlockOf(LandmarkPlacement p, CityGrid grid) => new Vector2Int(

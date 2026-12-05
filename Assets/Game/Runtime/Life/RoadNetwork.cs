@@ -148,6 +148,33 @@ namespace NycGame.Life
 
         public static Vector2 RightOf(Vector2 dir) => new Vector2(dir.y, -dir.x);
 
+        /// <summary>
+        /// The straight lane running along <paramref name="heading"/> whose centre line passes closest to <paramref name="p"/>,
+        /// and how far along it <paramref name="p"/> lies; -1 when no such lane runs past the point.
+        /// </summary>
+        public int NearestLane(Vector2 p, Vector2 heading, out float distance)
+        {
+            int best = -1;
+            float bestOffset = float.MaxValue;
+            distance = 0f;
+            for (int id = 0; id < LaneCount; id++)
+            {
+                var s = segments[id];
+                if (Vector2.Dot(s.direction, heading) < 0.9f) continue;
+                var a = s.points[0];
+                float along = Vector2.Dot(p - a, s.direction);
+                if (along < 0f || along > s.length) continue;
+                float offset = Mathf.Abs(Vector2.Dot(p - a, RightOf(s.direction)));
+                if (offset < bestOffset)
+                {
+                    bestOffset = offset;
+                    best = id;
+                    distance = along;
+                }
+            }
+            return best;
+        }
+
         // ---------------- lanes ----------------
 
         void BuildLanes()
