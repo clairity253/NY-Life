@@ -145,7 +145,24 @@ Four design specs live in `docs/superpowers/specs/`, and the first three have im
    - Web build published (59.5 MB in total; largest file `WebBuild.data.unityweb` 50.3 MB; browser
      check clean).
 
-The web build in `docs/` matches the Phase 3 code.
+8. **Realistic player and pet corgi** (on `luxury-phase-3`, spec and plan
+   `2026-12-05-player-and-corgi*.md`):
+   - Player: Microsoft Rocketbox `Business_Male_01` (MIT) at 1.82 m, black suit and black tie, with
+     Rocketbox idle / walk / run / clap and UAL jump clips (`PlayerRigBuilder`, `RocketboxRig`). Party
+     guests are six other Rocketbox business men and women (`PartyGuestBuilder`).
+   - Import rules in `CharacterImport` (Humanoid, `CreateFromThisModel`, clips renamed to the file name,
+     root height baked into the pose, Mikk tangents). Hair cards render two-sided (`_Cull 2`).
+   - Corgi: "Welsh Corgi Pembroke" by ofekyovel (CC-BY-4.0, in `CREDITS.md`), decimated, rigged and
+     animated in Blender by `Tools/Corgi/build_corgi.py` (idle, walk, trot, run, sit, tail wag).
+     `CorgiBrain` (pure logic, tested) picks follow / sit / catch-up; `Corgi` moves it and keeps it on the
+     ground; `CorgiCompanion` spawns it beside the player, rides elevators with him and reappears after
+     teleports.
+   - Known limits: the run slides slightly (time scale capped at 1.4), faint neck seam, player is dark on
+     unlit streets at night.
+   - Web build published (77 MB in `docs/`; largest file `WebBuild.data.unityweb` 67.1 MB; browser check
+     clean). 280 edit-mode tests pass.
+
+The web build in `docs/` matches the code at item 8.
 
 Deviations from the Better Buildings plan: tower windows are flat quads in front of the wall rather than
 recessed; no separate cast-iron material; no colour bands on the Empire State crown; shop bays can be as
@@ -157,15 +174,13 @@ red cast. It looks like that renderer mishandling reflection probes (the lobby l
 builds too), but it has not been checked on a real GPU. If you see a red tint in a normal browser, the quick
 fix is to disable the `City_*` probes on WebGL (or switch the game to Low quality).
 
-### Planned next projects (not started, no spec yet)
+### Planned next projects
 
-- A more realistic player character with a pet corgi (in design, no spec committed yet). Decisions so far:
-  - Player: Microsoft Rocketbox `Business_Male_01` (MIT, github.com/microsoft/Microsoft-Rocketbox),
-    tie recoloured black; the party guests switch to other Rocketbox business men and women.
-  - Corgi: "Welsh Corgi Pembroke" by ofekyovel on Sketchfab (CC-BY-4.0, credit required), downloaded to
-    `Builds/agent/corgi/` (git-ignored; 111k triangles, 8K texture). To be decimated, rigged and animated
-    (idle, walk, run, sit, tail wag) in Blender 5.3 by script. It follows the player everywhere, sits
-    when he stands still, and pops back beside him when it falls far behind.
+- **Empire State Building visit** (spec approved: `docs/superpowers/specs/2026-12-05-empire-state-visit-design.md`,
+  plan for stage 1 next). A chauffeured limo from the penthouse lobby drives through three new street
+  blocks to a full-size, walkable Empire State Building: lobby, 80th-floor exhibits, 86th-floor open deck
+  and the 102nd-floor observatory, with a long view out over the city. Delivered in four stages.
+- Luxury interiors (shops, penthouse) and city decorations (no spec yet).
 
 Each should get its own design spec and implementation plan in `docs/superpowers/` before coding.
 
