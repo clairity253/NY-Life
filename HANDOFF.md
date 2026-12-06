@@ -6,10 +6,10 @@ Last updated: 5 December 2026.
 > **Where things stand right now:** the Luxury City project is under way. Phases 0 (night-lighting
 > fixes), 1 (Art Deco penthouse) and 2 (shops, plus the Empire State / pencil tower fixes) are done
 > and on `main`. Phase 3 (streets) and the Meridian's grand lobby and forecourt are built and
-> shipped to `main` with a fresh web build. See section 2, item 6. The Empire State visit is three-quarters
-> done: stage 1 (the limo, item 9), stage 2 (the full-size tower and its lobby, item 10) and stage 3 (the
-> elevators, the 80th floor and the 86th-floor deck, item 11) are shipped; stage 4 (the 102nd floor and the
-> long view) is next.
+> shipped to `main` with a fresh web build. See section 2, item 6. The Empire State visit is complete:
+> stage 1 (the limo, item 9), stage 2 (the full-size tower and its lobby, item 10), stage 3 (the
+> elevators, the 80th floor and the 86th-floor deck, item 11) and stage 4 (the 102nd floor and the view to
+> the horizon, item 12) are shipped, along with fixes to the player's run and jump (item 13).
 
 - Repo: https://github.com/clairity253/NY-Life (branch `main`)
 - Playable web build: GitHub Pages serves the `docs/` folder of `main`
@@ -260,8 +260,50 @@ Four design specs live in `docs/superpowers/specs/`, and the first three have im
       them.
     - Web build published (79.0 MB; largest file `WebBuild.data.unityweb` 69.7 MB; browser check clean).
       357 edit-mode tests pass.
+12. **Empire State visit, stage 4: the 102nd floor and the view to the horizon** (on `luxury-phase-3`, plan
+    `2026-12-05-empire-state-stage-4-102-and-view.md`):
+    - A third car, the **sky car** (`SkyElevator`, 8 s), runs from the 86th-floor pavilion core's north face
+      (a "102ND FLOOR" sign over its door) to the 102nd floor, scene `Assets/Scenes/Empire102.unity`
+      (`EmpireTopFloorBuilder`, `EmpireTopFloorPlan`): a narrow white-marble room round the car's core,
+      glazed floor to ceiling on every side between 12 cm steel frames every 1.6 m, with a brass rail, a cove
+      of warm light, four lights and its own probe (`EmpireTopProbe`). Area `EmpireFloor`. Layout in
+      `EmpireTopLayout` (`TopFloorY`, `TopRoom`, `TopCore`, `Sky`, `TopWindows`).
+    - The crown's top tier has a close-up shell (`EmpireTopFloorExterior`: a smoked-glass band whose
+      mullions line up with the room's frames) in the tower's detail level, and a plain block
+      (`LandmarkBuilder.EmpireTopTierPlain`) in the distant levels.
+    - **Altitude look:** `AltitudeView` (pure, tested) eases from street to top between 100 m and 380 m.
+      `AltitudeLook` on the Main Camera raises the far clip from 3 km to 12 km just before rendering (after
+      Cinemachine has set its lens); `DayCycle.Sample(day, base, height)` thins the fog to a third, so
+      sunset and night still blend. Below 100 m nothing changes. The penthouse terrace (about 224 m) now sees
+      a little further too.
+    - **Horizon ring** (`HorizonPlan`, pure and tested; `HorizonBuilder`): flat ground out to 12 km as
+      east-west strips cut at the shores (`Mat.FarLand`, `FarWater`, `FarPark`), and a few thousand low-detail
+      `FarFacade` blocks out to 7 km in eight culling sectors. Manhattan sits between the Hudson (New Jersey
+      beyond, with Jersey City's towers) and the East River (Brooklyn and Queens, with clusters at Long
+      Island City and Downtown Brooklyn), narrows to its tip 2.1 km south of the skyline ring with the
+      harbour beyond, and has Central Park (and its reservoir) north of the ring. The city's asphalt now
+      covers exactly the skyline ring (`HorizonPlan.CityRect`), so no two ground surfaces overlap.
+    - Deviations: the far clip and the ground reach 12 km, not the spec's 8 km (at 8 km, from 380 m up, the
+      ground's edge still showed against the sky); the geography is squeezed like the rest of the map. The
+      horizon is left out of the ignition ripple's radius, so the ripple keeps its pace through the city and
+      the far blocks light as it finishes.
+    - Checked in play mode: 86 → 102 and back with the corgi, `Empire102` loading and unloading, far clip
+      12 km and fog at a third on 102, back to 3 km and full fog on the street; all four views by day and the
+      lit city at night. Known limits: the far ground is flat colour; the reservoir and rivers are plain
+      glossy planes; the glass reflects the room's lights at night.
+    - Web build published (about 83.4 MB; the largest file, `WebBuild.data.unityweb`, is 73.7 MB). It loads
+      to the title screen in the browser check with no errors. 381 edit-mode tests pass.
+13. **Player run and jump fixes** (on `luxury-phase-3`):
+    - Run (16ea8de): the run clip plays at its stride's speed (4.17 m/s), the hips are grounded from the toes
+      and ankles keeping 35% of the flight, and `Footsteps.runStride` is 1.09, so he no longer runs sideways
+      or floats.
+    - Jump (6100478): the Quaternius jump clips' root faced about 165° away from the body, so they are now
+      imported with the orientation baked from the body (`CharacterImport`, `keepOriginalOrientation` off for
+      that library) and he faces the way he jumps. Landing blends from a held standing pose to the full
+      crouch by impact speed (`PlayerAnimator.LandDepth`; the `Land` state is a blend tree on `LandDepth`), so
+      a hop dips about 12 cm and a running jump lands straight into the run.
 
-The web build in `docs/` matches the code at item 11.
+The web build in `docs/` matches the code at item 13.
 
 Deviations from the Better Buildings plan: tower windows are flat quads in front of the wall rather than
 recessed; no separate cast-iron material; no colour bands on the Empire State crown; shop bays can be as
@@ -282,8 +324,8 @@ fix is to disable the `City_*` probes on WebGL (or switch the game to Low qualit
   - Stage 1, streets and limo: done (item 9).
   - Stage 2, the full-size exterior and the Art Deco lobby: done (item 10).
   - Stage 3, the elevators, the 80th floor and the 86th-floor deck: done (item 11).
-  - Stage 4, the 102nd-floor observatory, an altitude-aware look and a horizon ring for the long view: next.
-    It needs its own plan.
+  - Stage 4, the 102nd-floor observatory, an altitude-aware look and a horizon ring for the long view: done
+    (item 12).
 Each should get its own design spec and implementation plan in `docs/superpowers/` before coding.
 
 ## 3. Setup on a fresh computer
@@ -444,10 +486,9 @@ computer and is not needed. Opening the site in a normal browser is enough.
 
 ## 7. Resuming with an AI assistant
 
-Point it at this file and the specs and plans in `docs/superpowers/`. Resume the Empire State visit at
-stage 4 (the 102nd-floor observatory, an altitude-aware look and a horizon ring so the view from the top
-reaches the horizon instead of the bare ground past the city's edge): write its plan from the approved
-spec, then build it on `luxury-phase-3`. The general two-stop `Elevator` (item 11) can carry a third car
-from the 86th floor up to the 102nd. Ask it to keep the
+Point it at this file and the specs and plans in `docs/superpowers/`. The Empire State visit is complete
+(items 9–12), so there is no planned project left. Good candidates for next work are the known limits
+listed under items 11 and 12 (dim galleries, binocular panning on touch, a richer far ground), checking
+the open question about the red tint on a real GPU, or a new spec. Work on `luxury-phase-3`. Ask it to keep the
 anonymous identity, keep `docs/index.html` and `docs/TemplateData`, never commit the Editor side
 effects listed in section 5, and push to `main` when each phase ships.
