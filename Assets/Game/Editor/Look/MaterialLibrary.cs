@@ -44,6 +44,8 @@ namespace NycGame.EditorTools
         MarbleRose, DecoMural, Flag,
         // Empire State 80th floor
         SepiaPhoto,
+        // The horizon: rivers and harbour, far land, Central Park
+        FarWater, FarLand, FarPark,
     }
 
     /// <summary>
@@ -318,6 +320,9 @@ namespace NycGame.EditorTools
                     m = Solid(new Color(0.86f, 0.81f, 0.7f), 0.2f);
                     m.SetColor("_EmissionColor", new Color(1f, 0.9f, 0.75f) * 0.2f);
                     break;
+                case Mat.FarWater: m = Solid(new Color(0.07f, 0.11f, 0.13f), 0.9f); break;
+                case Mat.FarLand: m = Solid(new Color(0.27f, 0.27f, 0.26f), 0.1f); break;
+                case Mat.FarPark: m = Solid(new Color(0.15f, 0.25f, 0.09f), 0.05f); break;
                 default: m = Solid(Color.magenta, 0.5f); break;
             }
 

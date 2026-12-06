@@ -76,7 +76,7 @@ namespace NycGame.EditorTools
 
         static float Range(System.Random rng, float a, float b) => Mathf.Lerp(a, b, (float)rng.NextDouble());
 
-        static Color Tint(System.Random rng, Color baseColor)
+        public static Color Tint(System.Random rng, Color baseColor)
         {
             float v = Range(rng, 0.92f, 1.08f);
             var c = new Color(baseColor.r * v * Range(rng, 0.97f, 1.03f), baseColor.g * v, baseColor.b * v * Range(rng, 0.97f, 1.03f)).linear;

@@ -157,12 +157,12 @@ namespace NycGame.EditorTools
         static void BuildGround(CityGrid grid, Transform root)
         {
             var bounds = grid.Bounds;
-            const float extent = 3500f;
+            var r = HorizonPlan.CityRect(grid);
             var mm = new MatMesh();
-            var c = new Vector3(bounds.center.x, 0f, bounds.center.y);
-            mm.Quad(Mat.Asphalt, c + new Vector3(-extent, 0, -extent), c + new Vector3(-extent, 0, extent),
-                c + new Vector3(extent, 0, extent), c + new Vector3(extent, 0, -extent), 5f);
+            mm.Quad(Mat.Asphalt, new Vector3(r.xMin, 0f, r.yMin), new Vector3(r.xMin, 0f, r.yMax),
+                new Vector3(r.xMax, 0f, r.yMax), new Vector3(r.xMax, 0f, r.yMin), 5f);
             var go = mm.CreateObject("Asphalt", root, $"{MeshFolder}/Asphalt.asset", castShadows: false);
+            var c = new Vector3(bounds.center.x, 0f, bounds.center.y);
             var box = go.AddComponent<BoxCollider>();
             box.center = new Vector3(c.x, -0.5f, c.z);
             box.size = new Vector3(bounds.width + 400f, 1f, bounds.height + 400f);
