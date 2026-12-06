@@ -266,7 +266,7 @@ namespace NycGame.EditorTools
                     var map = ProceduralTextures.CityMap(WorldBuilder.Layout.CreateGrid());
                     var saved = TextureTools.Save(map.GetPixels(), map.width, map.height, $"{ProceduralTextures.Folder}/city_map.png", TextureTools.Kind.Color, 1024, 512);
                     Object.DestroyImmediate(map);
-                    m = AlbedoSmooth(saved, Color.white, 0.7f);
+                    m = AlbedoSmooth(saved, Color.white, 0f);
                     break;
                 }
                 case Mat.Flag:

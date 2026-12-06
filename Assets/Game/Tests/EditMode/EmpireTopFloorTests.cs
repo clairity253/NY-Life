@@ -217,11 +217,15 @@ namespace NycGame.Tests
         public void TheCityMap_ShowsWaterLandAndPark()
         {
             var tex = ProceduralTextures.CityMap(Grid());
-            Assert.AreEqual(512, tex.width);
-            Assert.AreEqual(768, tex.height);
-            var colours = new System.Collections.Generic.HashSet<Color32>();
-            for (int y = 0; y < tex.height; y += 16) for (int x = 0; x < tex.width; x += 16) colours.Add(tex.GetPixel(x, y));
-            Assert.GreaterOrEqual(colours.Count, 4, "water, land, park, city blocks and streets");
+            try
+            {
+                Assert.AreEqual(512, tex.width);
+                Assert.AreEqual(768, tex.height);
+                var colours = new System.Collections.Generic.HashSet<Color32>();
+                for (int y = 0; y < tex.height; y += 16) for (int x = 0; x < tex.width; x += 16) colours.Add(tex.GetPixel(x, y));
+                Assert.GreaterOrEqual(colours.Count, 4, "water, land, park, city blocks and streets");
+            }
+            finally { Object.DestroyImmediate(tex); }
         }
     }
 }
