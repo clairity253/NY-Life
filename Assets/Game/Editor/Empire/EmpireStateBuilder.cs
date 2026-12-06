@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NycGame.City;
+using NycGame.World;
 using UnityEngine;
 
 namespace NycGame.EditorTools
@@ -41,6 +42,16 @@ namespace NycGame.EditorTools
                 box.size = b.size;
             }
             return go;
+        }
+
+        /// <summary>Streams the lobby in around <paramref name="player"/>; called once the player exists.</summary>
+        public static void AddStreamer(GameObject empire, CityGrid grid, Transform player)
+        {
+            var s = empire.AddComponent<EmpireLobbyStreamer>();
+            s.player = player;
+            s.sceneName = EmpireLobbyPlan.SceneName;
+            s.entrance = EmpireLayout.Entrance(grid);
+            s.closedDoors = empire.transform.Find("DoorBlocker").gameObject;
         }
 
         static void BuildTower(CityGrid grid, Transform parent)

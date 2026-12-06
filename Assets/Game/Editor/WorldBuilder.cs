@@ -107,6 +107,7 @@ namespace NycGame.EditorTools
             var streamer = new GameObject("ShopInteriorStreamer").AddComponent<ShopInteriorStreamer>();
             streamer.player = player.transform;
             streamer.interiors = shopInteriors.ToArray();
+            EmpireStateBuilder.AddStreamer(empire, layout.CreateGrid(), player.transform);
 
             var look = camera.AddComponent<QualityLook>();
             look.volume = volume;
