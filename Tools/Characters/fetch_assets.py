@@ -3,7 +3,7 @@ Downloads the third-party character files into Assets/ThirdParty and converts th
 
     python Tools/Characters/fetch_assets.py
 
-Rocketbox (MIT): seven Business avatars and six clips. Textures become JPEG (colour) and PNG (normal, opacity),
+Rocketbox (MIT): seven Business avatars and twenty-four clips. Textures become JPEG (colour) and PNG (normal, opacity),
 2048 px for the player and 1024 px for the guests; the player's red tie is recoloured black. Specular maps are not
 used. Quaternius Universal Animation Library (CC0): the Unity FBX. Raw downloads are cached in Builds/agent/assets.
 """
@@ -30,8 +30,14 @@ PLAYER = "Business_Male_01"
 GUESTS = ["Business_Male_02", "Business_Male_03", "Business_Male_05",
           "Business_Female_01", "Business_Female_02", "Business_Female_03"]
 CLIPS = {
-    "all_animations_max_motextr_static": ["m_idle_neutral_01", "m_claphands_01", "f_idle_neutral_01", "f_claphands_01"],
-    "all_animations_max_motextr_xy": ["m_walk_neutral_01", "m_run_neutral_01"],
+    "all_animations_max_motextr_static": [
+        "m_idle_neutral_01", "m_claphands_01", "f_idle_neutral_01", "f_claphands_01",
+        "m_idle_neutral_02", "m_gestic_talk_neutral_01", "m_gestic_talk_neutral_02", "m_gestic_listen_neutral_01",
+        "m_gestic_listen_neutral_02", "m_cell_phone_textmessage", "m_idle_look_around_01", "m_drink_idle",
+        "f_idle_neutral_02", "f_gestic_talk_neutral_01", "f_gestic_talk_neutral_02", "f_gestic_listen_neutral_01",
+        "f_gestic_listen_neutral_02", "f_cell_phone_textmessage", "f_idle_look_around_01", "f_drink_idle", "f_hold_bag_idle_01",
+    ],
+    "all_animations_max_motextr_xy": ["m_walk_neutral_01", "m_run_neutral_01", "f_walk_neutral_01"],
 }
 UAL_PAGE = "https://quaternius.itch.io/universal-animation-library"
 UAL_UPLOAD = 17958403

@@ -12,7 +12,14 @@ namespace NycGame.Tests
             "Business_Male_01", "Business_Male_02", "Business_Male_03", "Business_Male_05",
             "Business_Female_01", "Business_Female_02", "Business_Female_03",
         };
-        static readonly string[] Loops = { "m_idle_neutral_01", "m_walk_neutral_01", "m_run_neutral_01", "m_claphands_01", "f_idle_neutral_01", "f_claphands_01" };
+        static readonly string[] Loops =
+        {
+            "m_idle_neutral_01", "m_walk_neutral_01", "m_run_neutral_01", "m_claphands_01", "f_idle_neutral_01", "f_claphands_01",
+            "m_idle_neutral_02", "m_gestic_talk_neutral_01", "m_gestic_talk_neutral_02", "m_gestic_listen_neutral_01", "m_gestic_listen_neutral_02",
+            "m_cell_phone_textmessage", "m_idle_look_around_01", "m_drink_idle",
+            "f_idle_neutral_02", "f_gestic_talk_neutral_01", "f_gestic_talk_neutral_02", "f_gestic_listen_neutral_01", "f_gestic_listen_neutral_02",
+            "f_cell_phone_textmessage", "f_idle_look_around_01", "f_drink_idle", "f_hold_bag_idle_01", "f_walk_neutral_01",
+        };
 
         [Test]
         public void RocketboxAvatars_AreHumanoidWithOnlyTheDetailedMesh()

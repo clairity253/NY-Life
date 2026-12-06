@@ -15,7 +15,7 @@ namespace NycGame.EditorTools
         public const string UalPath = "Assets/ThirdParty/Quaternius/Animation/UAL1_Standard.fbx";
         public const string CorgiRoot = "Assets/ThirdParty/Corgi";
         public static readonly string[] UalClips = { "Jump_Start", "Jump_Loop", "Jump_Land" };
-        static readonly string[] LoopWords = { "idle", "walk", "run", "trot", "clap", "loop" };
+        static readonly string[] LoopWords = { "idle", "walk", "run", "trot", "clap", "loop", "gestic", "cell_phone" };
 
         public static string AvatarFbx(string avatar) => $"{RocketboxRoot}/Avatars/{avatar}/{avatar}.fbx";
         public static string AnimationFbx(string clip) => $"{RocketboxRoot}/Animations/{clip}.fbx";
