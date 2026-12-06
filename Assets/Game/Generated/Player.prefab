@@ -2512,7 +2512,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: NycGame.Runtime::NycGame.Player.PlayerController
   cameraTarget: {fileID: 6127807889766750616}
   walkSpeed: 1.5
-  runSpeed: 4.1718874
+  runSpeed: 4.327064
   acceleration: 10
   turnSmoothTime: 0.12
   jumpHeight: 1

@@ -91,7 +91,7 @@ namespace NycGame.EditorTools
             var rig = new Rig();
             var idle = Rocketbox("m_idle_neutral_01", "Idle", true);
             rig.walk = Rocketbox("m_walk_neutral_01", "Walk", true);
-            rig.run = Rocketbox("m_run_neutral_01", "Run", true);
+            rig.run = InPlace(Rocketbox("m_run_neutral_01", "Run", true));
             var clap = Rocketbox("m_claphands_01", "Clap", true);
             rig.jumpStart = Ual("Jump_Start", "JumpStart", false);
             var jumpLoop = Ual("Jump_Loop", "JumpLoop", true);
@@ -219,6 +219,31 @@ namespace NycGame.EditorTools
             AnimationUtility.SetAnimationClipSettings(hold, AnimationUtility.GetAnimationClipSettings(source));
             AssetDatabase.CreateAsset(hold, path);
             return hold;
+        }
+
+        /// <summary>
+        /// Takes the steady ground travel out of a locomotion clip's body position, so it runs on the spot. The Rocketbox
+        /// run moves 2 m a loop, and the loop-pose fix-up turns that travel with the body's ±11° hip swing into a 40 cm
+        /// sway from side to side.
+        /// </summary>
+        static AnimationClip InPlace(AnimationClip clip)
+        {
+            foreach (var binding in AnimationUtility.GetCurveBindings(clip))
+            {
+                if (binding.propertyName != "RootT.x" && binding.propertyName != "RootT.z") continue;
+                var curve = AnimationUtility.GetEditorCurve(clip, binding);
+                float start = curve.Evaluate(0f), slope = (curve.Evaluate(clip.length) - start) / clip.length;
+                var keys = curve.keys;
+                for (int i = 0; i < keys.Length; i++)
+                {
+                    keys[i].value -= start + slope * keys[i].time;
+                    keys[i].inTangent -= slope;
+                    keys[i].outTangent -= slope;
+                }
+                AnimationUtility.SetEditorCurve(clip, binding, new AnimationCurve(keys));
+            }
+            EditorUtility.SetDirty(clip);
+            return clip;
         }
 
         /// <summary>Saves a copy of <paramref name="source"/> at <paramref name="path"/> with looping set.</summary>

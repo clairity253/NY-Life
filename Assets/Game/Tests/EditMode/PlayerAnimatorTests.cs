@@ -119,6 +119,41 @@ namespace NycGame.Tests
             finally { Object.DestroyImmediate(inst); }
         }
 
+        [Test]
+        public void WalkAndRun_KeepTheBodyOverTheLineHeRuns()
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(NycGame.EditorTools.SuitedManBuilder.PrefabPath);
+            var inst = Object.Instantiate(prefab);
+            try
+            {
+                var animator = inst.GetComponentInChildren<Animator>();
+                var controller = (UnityEditor.Animations.AnimatorController)animator.runtimeAnimatorController;
+                var tree = (UnityEditor.Animations.BlendTree)controller.layers[0].stateMachine.defaultState.motion;
+                foreach (var child in tree.children)
+                {
+                    var clip = (AnimationClip)child.motion;
+                    var graph = PlayableGraph.Create("Sway");
+                    try
+                    {
+                        var playable = UnityEngine.Animations.AnimationClipPlayable.Create(graph, clip);
+                        UnityEngine.Animations.AnimationPlayableOutput.Create(graph, "Out", animator).SetSourcePlayable(playable);
+                        float min = float.MaxValue, max = float.MinValue;
+                        for (int i = 0; i < 24; i++)
+                        {
+                            playable.SetTime(clip.length * i / 24f);
+                            graph.Evaluate();
+                            float x = animator.transform.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.Hips).position).x;
+                            min = Mathf.Min(min, x);
+                            max = Mathf.Max(max, x);
+                        }
+                        Assert.Less(max - min, 0.1f, $"{clip.name}: hips sway {max - min:F2} m side to side");
+                    }
+                    finally { graph.Destroy(); }
+                }
+            }
+            finally { Object.DestroyImmediate(inst); }
+        }
+
         /// <summary>Degrees the posed body (across the hips) faces away from the character's forward.</summary>
         static float BodyYaw(Animator animator, AnimationClip clip, float time)
         {
