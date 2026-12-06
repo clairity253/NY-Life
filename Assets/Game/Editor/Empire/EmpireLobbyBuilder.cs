@@ -58,7 +58,7 @@ namespace NycGame.EditorTools
             var zone = Zone(root, "EmpireLobbyZone", Area.EmpireLobby, 2, new Vector3(r.xMin, Y0, r.yMin), new Vector3(r.xMax, Top, r.yMax));
             zone.gameObject.layer = LayerMask.NameToLayer("Ignore Raycast");
 
-            Sign(root, "OBSERVATORY  ·  86  ·  102", new Vector3(tx + 0.06f, Y0 + 4.2f, cz), -90f, 0.32f, 4.2f);
+            Sign(root, "OBSERVATORY · 86 · 102", new Vector3(tx + 0.06f, Y0 + 4.2f, cz), -90f, 0.2f, 4.2f);
             Sign(root, "EMPIRE STATE BUILDING", new Vector3(r.xMin + 0.25f, Y0 + 0.62f, cz), -90f, 0.26f, 8f);
         }
 
