@@ -48,6 +48,7 @@ namespace NycGame.EditorTools
             SuitedManBuilder.BuildPrefab();
             GiftPropBuilder.BuildAll();
             PartyGuestBuilder.BuildAll();
+            IndoorPeopleBuilder.BuildAll();
 
             BuildPenthouseScene();
             BuildEmpireLobbyScene();

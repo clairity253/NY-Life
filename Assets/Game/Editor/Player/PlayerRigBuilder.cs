@@ -226,7 +226,7 @@ namespace NycGame.EditorTools
         /// run moves 2 m a loop, and the loop-pose fix-up turns that travel with the body's ±11° hip swing into a 40 cm
         /// sway from side to side.
         /// </summary>
-        static AnimationClip InPlace(AnimationClip clip)
+        internal static AnimationClip InPlace(AnimationClip clip)
         {
             foreach (var binding in AnimationUtility.GetCurveBindings(clip))
             {
