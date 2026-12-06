@@ -24,7 +24,7 @@ namespace NycGame.Tests
         {
             for (int sign = 0; sign < 12; sign++)
             {
-                var d = FacadeBuilder.ShopGlassData(sign);
+                var d = FacadeBuilder.ShopGlassData(sign, sign * 37);
                 Assert.Less(d.w, 0f);
                 Assert.That(d.x, Is.InRange(12f, 15f));
             }
@@ -35,6 +35,20 @@ namespace NycGame.Tests
                 Assert.That(e.x, Is.InRange(8f, 11f), "a lobby cell");
                 Assert.AreEqual(1f, e.y, "lit");
             }
+        }
+
+        [Test]
+        public void GlassWithPeople_CarriesItsOwnSeed_SoNeighboursDiffer()
+        {
+            var seeds = new System.Collections.Generic.HashSet<float>();
+            for (int seed = -20; seed < 20; seed++)
+            {
+                float a = FacadeBuilder.EntranceGlassData(seed).z, b = FacadeBuilder.ShopGlassData(3, seed).z;
+                Assert.That(a, Is.InRange(0f, 1f));
+                Assert.AreEqual(a, b, "the same seed picks the same people");
+                seeds.Add(Mathf.Round(a * 100f));
+            }
+            Assert.Greater(seeds.Count, 30, "neighbouring seeds pick different people");
         }
 
         [Test]

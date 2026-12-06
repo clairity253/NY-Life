@@ -1,7 +1,8 @@
 Shader "NycGame/InteriorWindow"
 {
     // One material for every window. UV0 spans the glass 0–1; UV2 = (room 0–15, lit 0 off / 1 warm / 2 cool,
-    // blind 0–1, room depth in metres; negative adds painted people from _People at that depth).
+    // blind 0–1, room depth in metres; negative adds painted people from _People at that depth, and then the blind
+    // slot holds the 0–1 seed that picks them instead).
     // The room is ray-cast as a box behind the glass (interior mapping).
     // At night (NycNight.hlsl globals) more windows switch on, picked by a hash of the window's centre.
     Properties
@@ -170,9 +171,9 @@ Shader "NycGame/InteriorWindow"
             {
                 int room = (int)round(input.data.x);
                 int built = (int)round(input.data.y);
-                float blind = input.data.z;
                 float depthM = input.data.w != 0 ? abs(input.data.w) : 3.5;
                 bool people = input.data.w < 0;
+                float blind = people ? 0 : input.data.z;
 
                 float3 N = normalize(input.normalWS);
                 float3 T = normalize(input.tangentWS.xyz);
@@ -200,7 +201,7 @@ Shader "NycGame/InteriorWindow"
                     inside = lit > 0 ? litLight * 0.7 : half3(0.04, 0.05, 0.06);
                 #else
                     float hitDepth;
-                    inside = Interior(input, room, depthM, viewTS, hitDepth, people, NycHash(cell + 11.3), sizeM, room >= 12 ? 0.5 : 0.1) * light;
+                    inside = Interior(input, room, depthM, viewTS, hitDepth, people, input.data.z, sizeM, room >= 12 ? 0.5 : 0.1) * light;
                 #endif
 
                 if (input.uv.y > 1 - blind)

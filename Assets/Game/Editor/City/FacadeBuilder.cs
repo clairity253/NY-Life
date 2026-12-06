@@ -12,11 +12,18 @@ namespace NycGame.EditorTools
         public const float DoorGap = 1.4f;
         internal const float EntranceKick = 0.1f, LobbyDepth = 5f;
 
-        /// <summary>Glass of a shop you can't walk into: one of the shop rooms, lit, with people inside.</summary>
-        internal static Vector4 ShopGlassData(int sign) => new Vector4(12 + sign % 4, 1f, 0f, -ShopDepth);
+        /// <summary>Glass of a shop you can't walk into: one of the shop rooms, lit, with people inside picked by <paramref name="seed"/>.</summary>
+        internal static Vector4 ShopGlassData(int sign, int seed) => new Vector4(12 + sign % 4, 1f, PeopleSeed(seed), -ShopDepth);
 
         /// <summary>Entrance door glass: a lit lobby (office cells 8-11) with people inside.</summary>
-        internal static Vector4 EntranceGlassData(int seed) => new Vector4(8 + Mathf.Abs(seed) % 4, 1f, 0f, -LobbyDepth);
+        internal static Vector4 EntranceGlassData(int seed) => new Vector4(8 + Mathf.Abs(seed) % 4, 1f, PeopleSeed(seed), -LobbyDepth);
+
+        /// <summary>
+        /// Which people stand behind glass with people (no blind there, so it rides in the blind slot), 0-1. Carried in
+        /// the vertex data because the shader's per-pixel window centre wobbles, and on a grid edge its hash would pick
+        /// different people pixel by pixel.
+        /// </summary>
+        internal static float PeopleSeed(int seed) => ((uint)seed * 2654435761u >> 8) / 16777216f;
 
         public static void Build(BuildingPlan p, MassPlan mass, int face, FacadeLayout layout, MatMesh detail, MatMesh props)
         {
@@ -166,7 +173,8 @@ namespace NycGame.EditorTools
             {
                 Wall(detail, Mat.DarkTrim, f, s0, s1, y0, kick, 0f, 1f);
                 RecessedOpening(detail, Mat.DarkTrim, f, glass, ShopRecess, 1f);
-                Glass(detail, f, glass, ShopRecess, ShopGlassData(shop.sign));
+                var spot = f.P(cx, y0, 0f);
+                Glass(detail, f, glass, ShopRecess, ShopGlassData(shop.sign, Mathf.RoundToInt(spot.x * 7f + spot.z * 13f)));
             }
 
             // Sign board: dark band with the lettered panel centred on its face.
