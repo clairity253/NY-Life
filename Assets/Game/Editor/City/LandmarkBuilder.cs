@@ -124,16 +124,17 @@ namespace NycGame.EditorTools
         /// Lit like the real one: one slim ring at the 86th-floor observatory, softly washed crown tiers with floodlit
         /// piers, the mast brightest, and a red beacon on the antenna. Shared by every level of detail.
         /// </summary>
-        public static void EmpireCrown(MatMesh mm, Vector3 c, bool pavilion = true)
+        public static void EmpireCrown(MatMesh mm, Vector3 c, bool pavilion = true, bool topFloor = true)
         {
             var tiers = EmpireLayout.Tiers();
             var deck = tiers[tiers.Length - 1];
             mm.Mass(Mat.LimestoneWash, Mat.Sidewalk, Centered(c, deck.width + 2f, deck.depth + 2f), EmpireLayout.DeckY - 1.2f, EmpireLayout.DeckY + 0.2f, 1f, 4f);
             float y0 = EmpireLayout.DeckY;
-            for (int i = 0; i < EmpireLayout.Crown.Length; i++)
+            int last = EmpireLayout.Crown.Length - 1;
+            for (int i = 0; i <= last; i++)
             {
                 var t = EmpireLayout.Crown[i];
-                if (i > 0 || pavilion) CrownTier(mm, c, t, y0);
+                if ((i > 0 || pavilion) && (i < last || topFloor)) CrownTier(mm, c, t, y0);
                 y0 = t.top;
             }
 
@@ -147,6 +148,13 @@ namespace NycGame.EditorTools
 
         /// <summary>The 86th-floor pavilion as a plain floodlit block, for the tower's distant levels of detail.</summary>
         public static void EmpirePavilionPlain(MatMesh mm, Vector3 c) => CrownTier(mm, c, EmpireLayout.Crown[0], EmpireLayout.DeckY);
+
+        /// <summary>The crown's top tier (the 102nd floor) as a plain floodlit block, for the tower's distant levels of detail.</summary>
+        public static void EmpireTopTierPlain(MatMesh mm, Vector3 c)
+        {
+            int last = EmpireLayout.Crown.Length - 1;
+            CrownTier(mm, c, EmpireLayout.Crown[last], EmpireLayout.Crown[last - 1].top);
+        }
 
         static void CrownTier(MatMesh mm, Vector3 c, (float w, float d, float top) t, float y0)
         {
@@ -167,7 +175,7 @@ namespace NycGame.EditorTools
         }
 
         /// <summary>Vertical stone strips every 4 m around a tier, standing proud of the walls.</summary>
-        static void Piers(MatMesh mm, Mat mat, Vector3 c, float w, float d, float y0, float y1)
+        public static void Piers(MatMesh mm, Mat mat, Vector3 c, float w, float d, float y0, float y1)
         {
             const float spacing = 4f, width = 0.9f, depth = 1f, proud = 0.8f;
             float h = y1 - y0, ym = (y0 + y1) * 0.5f;
