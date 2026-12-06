@@ -52,6 +52,23 @@ namespace NycGame.Tests
         }
 
         [Test]
+        public void EntrancesOfSameWidthBuildings_ShowDifferentLobbies()
+        {
+            var door = Rect.MinMaxRect(4f, 0f, 6f, 3f);
+            var people = new System.Collections.Generic.HashSet<float>();
+            var rooms = new System.Collections.Generic.HashSet<float>();
+            for (int block = 0; block < 12; block++)
+            {
+                var face = BuildingBuilder.GetFace(new Rect(block * 37f, block * 11f, 10f, 20f), block % 4);
+                var d = FacadeBuilder.EntranceGlassData(FacadeBuilder.EntranceSeed(face, door));
+                people.Add(d.z);
+                rooms.Add(d.x);
+            }
+            Assert.AreEqual(12, people.Count, "each building's entrance picks its own people");
+            Assert.Greater(rooms.Count, 1, "and not all the same lobby");
+        }
+
+        [Test]
         public void TheShader_HasThePeopleLayer()
         {
             var shader = Shader.Find("NycGame/InteriorWindow");

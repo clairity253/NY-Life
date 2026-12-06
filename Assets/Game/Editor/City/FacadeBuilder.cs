@@ -16,7 +16,7 @@ namespace NycGame.EditorTools
         internal static Vector4 ShopGlassData(int sign, int seed) => new Vector4(12 + sign % 4, 1f, PeopleSeed(seed), -ShopDepth);
 
         /// <summary>Entrance door glass: a lit lobby (office cells 8-11) with people inside.</summary>
-        internal static Vector4 EntranceGlassData(int seed) => new Vector4(8 + Mathf.Abs(seed) % 4, 1f, PeopleSeed(seed), -LobbyDepth);
+        internal static Vector4 EntranceGlassData(int seed) => new Vector4(8 + (int)((uint)seed * 2246822519u >> 30), 1f, PeopleSeed(seed), -LobbyDepth);
 
         /// <summary>
         /// Which people stand behind glass with people (no blind there, so it rides in the blind slot), 0-1. Carried in
@@ -24,6 +24,13 @@ namespace NycGame.EditorTools
         /// different people pixel by pixel.
         /// </summary>
         internal static float PeopleSeed(int seed) => ((uint)seed * 2654435761u >> 8) / 16777216f;
+
+        /// <summary>Seed for an entrance's lobby and people from where it stands in the world, so same-width buildings differ.</summary>
+        internal static int EntranceSeed(Face f, Rect e)
+        {
+            var spot = f.P(e.center.x, e.yMin);
+            return Mathf.RoundToInt(spot.x * 7f) * 73856093 ^ Mathf.RoundToInt(spot.z * 13f) * 19349663;
+        }
 
         public static void Build(BuildingPlan p, MassPlan mass, int face, FacadeLayout layout, MatMesh detail, MatMesh props)
         {
@@ -198,7 +205,7 @@ namespace NycGame.EditorTools
             float l = e.xMin, r = e.xMax, y0 = e.yMin, top = e.yMax, transom = top - 0.7f;
             RecessedOpening(detail, p.trim, f, e, EntranceRecess, 1.5f);
             Wall(detail, Mat.DarkTrim, f, l, r, y0, y0 + EntranceKick, EntranceRecess, 1f);
-            Glass(detail, f, Rect.MinMaxRect(l, y0 + EntranceKick, r, transom), EntranceRecess, EntranceGlassData(Mathf.RoundToInt(e.center.x * 13f + y0)));
+            Glass(detail, f, Rect.MinMaxRect(l, y0 + EntranceKick, r, transom), EntranceRecess, EntranceGlassData(EntranceSeed(f, e)));
             Wall(detail, Mat.WarmLight, f, l, r, transom, top, EntranceRecess, 1f);
             Band(detail, p.trim, f, l - 0.3f, l, y0, top + 0.35f, 0.08f);
             Band(detail, p.trim, f, r, r + 0.3f, y0, top + 0.35f, 0.08f);
