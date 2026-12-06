@@ -389,6 +389,101 @@ namespace NycGame.EditorTools
             return TextureTools.Save(color, s, s, $"{Folder}/deco_mural.png", TextureTools.Kind.Color, 512, 512);
         }
 
+        /// <summary>
+        /// Four sepia photographs of the building going up, 2 x 2 in one texture (cell = column + 2 x row, from the bottom
+        /// left): steelworkers resting on a girder high over the city, the steel frame with a derrick, the finished tower
+        /// and its mast, and a riveter on a sloping beam. Each has a cream border; alpha is smoothness.
+        /// </summary>
+        public static Texture2D SepiaPhotos()
+        {
+            const int s = 512, cell = s / 2;
+            var dark = new Color(0.2f, 0.14f, 0.09f);
+            var light = new Color(0.86f, 0.77f, 0.6f);
+            var cream = new Color(0.93f, 0.9f, 0.82f);
+            var color = new Color[s * s];
+            for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+            {
+                int k = (y / cell) * 2 + x / cell;
+                float u = (x % cell + 0.5f) / cell, v = (y % cell + 0.5f) / cell;
+                float edge = Mathf.Min(Mathf.Min(u, 1f - u), Mathf.Min(v, 1f - v));
+                Color c;
+                if (edge < 0.05f) c = cream;
+                else
+                {
+                    float pu = (u - 0.05f) / 0.9f, pv = (v - 0.05f) / 0.9f;
+                    float d = Vector2.Distance(new Vector2(pu, pv), new Vector2(0.5f, 0.5f)) * 1.4f;
+                    float grain = (Fbm(x * 0.35f, y * 0.35f) - 0.5f) * 0.12f;
+                    c = Color.Lerp(dark, light, Mathf.Clamp01(Photo(k, pu, pv) * (1f - 0.5f * d * d) + grain));
+                }
+                c.a = 0.25f;
+                color[y * s + x] = c;
+            }
+            return TextureTools.Save(color, s, s, $"{Folder}/sepia_photos.png", TextureTools.Kind.Color, 512, 512);
+        }
+
+        /// <summary>Brightness of photograph <paramref name="k"/> at (u, v), v up: 0 is the darkest print tone.</summary>
+        static float Photo(int k, float u, float v)
+        {
+            float sky = 0.55f + 0.4f * v + (Fbm(u * 4f + k, v * 2f) - 0.5f) * 0.15f;
+            var p = new Vector2(u, v);
+            switch (k)
+            {
+                case 0:
+                {
+                    if (v < PhotoSkyline(u, 0.2f, 3)) return Mathf.Repeat(u * 50f, 1f) < 0.3f ? 0.5f : 0.4f;
+                    if (PhotoBox(p, 0f, 0.42f, 1f, 0.47f)) return 0.12f;
+                    for (int i = 0; i < 7; i++)
+                    {
+                        float cu = 0.12f + i * 0.125f;
+                        if (PhotoBox(p, cu - 0.025f, 0.47f, cu + 0.025f, 0.56f) || PhotoBox(p, cu - 0.02f, 0.36f, cu + 0.02f, 0.47f)
+                            || (p - new Vector2(cu, 0.585f)).sqrMagnitude < 0.022f * 0.022f) return 0.1f;
+                    }
+                    return sky;
+                }
+                case 1:
+                {
+                    if (v < 0.12f) return 0.3f;
+                    bool frame = u > 0.18f && u < 0.82f && v < 0.85f;
+                    bool column = frame && Mathf.Repeat((u - 0.18f) / 0.12f, 1f) < 0.1f;
+                    bool beam = frame && Mathf.Repeat((v - 0.12f) / 0.08f, 1f) < 0.12f;
+                    bool derrick = PhotoSegment(p, new Vector2(0.72f, 0.85f), new Vector2(0.95f, 0.62f)) < 0.007f
+                        || PhotoSegment(p, new Vector2(0.72f, 0.85f), new Vector2(0.72f, 0.7f)) < 0.006f;
+                    return column || beam || derrick ? 0.14f : sky;
+                }
+                case 2:
+                {
+                    float half = v < 0.15f ? 0.2f : v < 0.55f ? 0.15f : v < 0.7f ? 0.11f : v < 0.78f ? 0.08f : v < 0.88f ? 0.025f : v < 0.95f ? 0.006f : 0f;
+                    if (Mathf.Abs(u - 0.5f) < half) return Mathf.Repeat(u * 60f, 1f) < 0.3f ? 0.42f : 0.3f;
+                    return sky;
+                }
+                default:
+                {
+                    if (v < PhotoSkyline(u, 0.15f, 11)) return 0.38f;
+                    if (PhotoSegment(p, new Vector2(0.1f, 0.3f), new Vector2(0.9f, 0.5f)) < 0.025f) return 0.12f;
+                    float at = Mathf.Lerp(0.3f, 0.5f, 0.5625f) + 0.025f;
+                    if (PhotoBox(p, 0.53f, at, 0.57f, at + 0.14f) || (p - new Vector2(0.55f, at + 0.17f)).sqrMagnitude < 0.02f * 0.02f) return 0.1f;
+                    if (Mathf.Abs(u - 0.62f) < 0.003f && v > Mathf.Lerp(0.3f, 0.5f, 0.65f)) return 0.2f;
+                    return sky;
+                }
+            }
+        }
+
+        static bool PhotoBox(Vector2 p, float u0, float v0, float u1, float v1) => p.x >= u0 && p.x <= u1 && p.y >= v0 && p.y <= v1;
+
+        static float PhotoSkyline(float u, float height, int seed)
+        {
+            int i = Mathf.FloorToInt(u * 18f);
+            return height + Mathf.Repeat(Mathf.Sin((i + seed) * 12.9898f) * 43758.5453f, 1f) * 0.18f;
+        }
+
+        static float PhotoSegment(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+            return Vector2.Distance(p, a + ab * t);
+        }
+
         /// <summary>The Stars and Stripes, 2:1: thirteen stripes and a blue canton with rows of white stars, hoist on the left.</summary>
         public static Texture2D Flag()
         {

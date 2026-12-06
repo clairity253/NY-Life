@@ -5,6 +5,101 @@ namespace NycGame.EditorTools
     /// <summary>Code-built pieces for the Empire State's 80th and 86th floors.</summary>
     public static class EmpireTopPieces
     {
+        public const float PhotoWallLength = 4f, PhotoWallHeight = 2.6f;
+        public const float PlinthHeight = 0.9f, CaseSize = 1.3f, CaseHeight = 2.15f;
+        public const float EyeHeight = 1.45f;
+
+        /// <summary>A quad facing <paramref name="normal"/> showing cell <paramref name="cell"/> of a 2 x 2 atlas, upright to a viewer.</summary>
+        public static void Picture(MatMesh mm, Mat mat, Vector3 centre, Vector3 normal, float width, float height, int cell)
+        {
+            var right = Vector3.Cross(normal, Vector3.up).normalized * (width * 0.5f);
+            var up = Vector3.up * (height * 0.5f);
+            float u0 = (cell % 2) * 0.5f, v0 = (cell / 2) * 0.5f;
+            mm.Quad(mat, centre + right - up, centre - right - up, centre - right + up, centre + right + up, new Vector2(u0 + 0.5f, v0), new Vector2(u0, v0 + 0.5f));
+        }
+
+        /// <summary>A freestanding walnut exhibit wall along local X, a framed sepia photograph on each face under a light strip.</summary>
+        public static void PhotoWall(MatMesh mm, Vector3 foot, float yaw, int front, int back)
+        {
+            var turn = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 right = turn * Vector3.right, fwd = turn * Vector3.forward;
+            mm[Mat.WalnutPanel].AddOrientedBox(foot + Vector3.up * (PhotoWallHeight * 0.5f), right, Vector3.up, fwd, new Vector3(PhotoWallLength, PhotoWallHeight, 0.2f), 0, 1f);
+            foreach (var (n, cell) in new[] { (fwd, front), (-fwd, back) })
+            {
+                var centre = foot + Vector3.up * 1.45f;
+                mm[Mat.Brass].AddOrientedBox(centre + n * 0.104f, right, Vector3.up, fwd, new Vector3(3.5f, 1.95f, 0.008f), 0, 1f);
+                Picture(mm, Mat.SepiaPhoto, centre + n * 0.11f, n, 3.3f, 1.8f, cell);
+                mm[Mat.WarmLight].AddOrientedBox(foot + Vector3.up * 2.5f + n * 0.16f, right, Vector3.up, fwd, new Vector3(3.4f, 0.03f, 0.08f), 0, 1f);
+            }
+        }
+
+        /// <summary>A black marble plinth with a brass-edged glass case on it (the scale model goes inside).</summary>
+        public static void ModelCase(MatMesh mm, Vector3 foot)
+        {
+            mm.Box(Mat.MarbleBlack, foot + Vector3.up * (PlinthHeight * 0.5f), new Vector3(1.4f, PlinthHeight, 1.4f), 1f);
+            mm.Box(Mat.Brass, foot + Vector3.up * (PlinthHeight + 0.02f), new Vector3(1.42f, 0.04f, 1.42f), 1f);
+            mm.Box(Mat.ClearGlass, foot + Vector3.up * (PlinthHeight + 0.04f + CaseHeight * 0.5f), new Vector3(CaseSize, CaseHeight, CaseSize), 1f);
+            mm.Box(Mat.Brass, foot + Vector3.up * (PlinthHeight + 0.06f + CaseHeight), new Vector3(CaseSize + 0.04f, 0.04f, CaseSize + 0.04f), 1f);
+        }
+
+        /// <summary>A backless walnut bench with a leather pad on brass legs, 1.8 m along local X, sat on facing local +Z.</summary>
+        public static void Bench(MatMesh mm, Vector3 foot, float yaw)
+        {
+            var turn = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 r = turn * Vector3.right, f = turn * Vector3.forward;
+            mm[Mat.WalnutPanel].AddOrientedBox(foot + Vector3.up * 0.44f, r, Vector3.up, f, new Vector3(1.8f, 0.07f, 0.5f), 0, 1f);
+            mm[Mat.Leather].AddOrientedBox(foot + Vector3.up * 0.495f, r, Vector3.up, f, new Vector3(1.7f, 0.04f, 0.44f), 0, 1f);
+            foreach (float x in new[] { -0.75f, 0.75f })
+                mm[Mat.Brass].AddOrientedBox(foot + r * x + Vector3.up * 0.2f, r, Vector3.up, f, new Vector3(0.06f, 0.4f, 0.4f), 0, 1f);
+        }
+
+        /// <summary>A coin-operated tower viewer on a post, looking along local +Z; the eyepieces are on its back at <see cref="EyeHeight"/>.</summary>
+        public static void Binoculars(MatMesh mm, Vector3 foot, float yaw)
+        {
+            var turn = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 r = turn * Vector3.right, f = turn * Vector3.forward;
+            mm[Mat.KioskGreen].AddCylinder(foot, 0.22f, 0.08f, 12, 0, 1f);
+            mm[Mat.KioskGreen].AddCylinder(foot, 0.07f, EyeHeight - 0.15f, 10, 0, 1f);
+            var head = foot + Vector3.up * EyeHeight;
+            mm[Mat.KioskGreen].AddOrientedBox(head, r, Vector3.up, f, new Vector3(0.42f, 0.26f, 0.32f), 0, 1f);
+            foreach (float x in new[] { -0.11f, 0.11f })
+            {
+                mm[Mat.Black].AddOrientedBox(head + r * x + f * 0.25f, r, Vector3.up, f, new Vector3(0.12f, 0.12f, 0.2f), 0, 1f);
+                mm[Mat.Black].AddOrientedBox(head + r * x - f * 0.19f, r, Vector3.up, f, new Vector3(0.06f, 0.06f, 0.06f), 0, 1f);
+            }
+            mm[Mat.Brass].AddOrientedBox(head + Vector3.up * 0.16f, r, Vector3.up, f, new Vector3(0.12f, 0.05f, 0.1f), 0, 1f);
+        }
+
+        /// <summary>The elevator core's walls: black marble to 1 m, rose marble above, with the landing doorways left open.</summary>
+        public static void Core(MatMesh mm, Rect core, float y0, float top, params Vector3[] doorways)
+        {
+            foreach (var side in EmpireWalls.Outward(core))
+            {
+                var holes = new System.Collections.Generic.List<EmpireWalls.Hole>();
+                foreach (var d in doorways)
+                {
+                    if (!side.OnPlane(d)) continue;
+                    float s = side.S(d);
+                    holes.Add(new EmpireWalls.Hole { a = s - EmpireTopLayout.DoorWidth * 0.5f, b = s + EmpireTopLayout.DoorWidth * 0.5f, lo = y0, hi = y0 + EmpireTopLayout.DoorHeight });
+                }
+                holes.Sort((p, q) => p.a.CompareTo(q.a));
+                EmpireWalls.Wall(mm, Mat.MarbleBlack, side, y0, y0 + 1f, holes, 1f);
+                EmpireWalls.Wall(mm, Mat.MarbleRose, side, y0 + 1f, top, holes, 1.5f);
+                float prev = 0f;
+                foreach (var h in holes)
+                {
+                    Rail(mm, side, prev, h.a, y0 + 1f);
+                    prev = h.b;
+                }
+                Rail(mm, side, prev, side.length, y0 + 1f);
+            }
+        }
+
+        static void Rail(MatMesh mm, EmpireWalls.Side side, float a, float b, float y)
+        {
+            if (b - a < 0.01f) return;
+            mm[Mat.Brass].AddOrientedBox(side.P((a + b) * 0.5f, y) + side.normal * 0.02f, side.along, Vector3.up, side.normal, new Vector3(b - a, 0.05f, 0.04f), 0, 1f);
+        }
         /// <summary>
         /// A bronze frame round a doorway in a face, deep enough to line the opening through to the room's own wall behind
         /// (<see cref="EmpireTopLayout.WallInset"/>), so it reads from the deck and from inside.

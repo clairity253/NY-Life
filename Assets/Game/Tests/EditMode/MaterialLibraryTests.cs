@@ -56,7 +56,7 @@ namespace NycGame.Tests
         [Test]
         public void EmpireMaterials_HaveTheirRecipes_AndStayWithin512OnTheWeb()
         {
-            foreach (var id in new[] { Mat.MarbleRose, Mat.DecoMural, Mat.Flag })
+            foreach (var id in new[] { Mat.MarbleRose, Mat.DecoMural, Mat.Flag, Mat.SepiaPhoto })
             {
                 var m = MaterialLibrary.Get(id);
                 Assert.AreEqual("Universal Render Pipeline/Lit", m.shader.name, id.ToString());
@@ -64,7 +64,7 @@ namespace NycGame.Tests
                 Assert.AreEqual(0f, m.GetColor("_EmissionColor").maxColorComponent, $"{id} doesn't glow");
             }
             Assert.AreEqual(0f, MaterialLibrary.Get(Mat.Flag).GetFloat("_Cull"), "flags show both sides");
-            foreach (var name in new[] { "marble_rose", "deco_mural", "flag" })
+            foreach (var name in new[] { "marble_rose", "deco_mural", "flag", "sepia_photos" })
             {
                 var importer = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath($"{ProceduralTextures.Folder}/{name}.png");
                 Assert.IsNotNull(importer, name);

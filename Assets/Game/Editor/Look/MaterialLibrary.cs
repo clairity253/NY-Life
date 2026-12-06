@@ -42,6 +42,8 @@ namespace NycGame.EditorTools
         FoliageLight, CofferCeiling,
         // Empire State lobby and entrance
         MarbleRose, DecoMural, Flag,
+        // Empire State 80th floor
+        SepiaPhoto,
     }
 
     /// <summary>
@@ -254,6 +256,7 @@ namespace NycGame.EditorTools
                 case Mat.MarbleChecker: m = Tiled(ProceduralTextures.MarbleChecker(), 1.2f, 1.2f); break;
                 case Mat.MarbleRose: m = Tiled(ProceduralTextures.Marble("marble_rose", ProceduralTextures.RoseStone, ProceduralTextures.RoseVein, 0.85f, 37), 1.5f, 1.5f); break;
                 case Mat.DecoMural: m = AlbedoSmooth(ProceduralTextures.DecoMural(), Color.white, 0.6f); break;
+                case Mat.SepiaPhoto: m = AlbedoSmooth(ProceduralTextures.SepiaPhotos(), Color.white, 0.25f); break;
                 case Mat.Flag:
                     m = AlbedoSmooth(ProceduralTextures.Flag(), Color.white, 0f);
                     m.SetFloat("_Cull", 0f);
