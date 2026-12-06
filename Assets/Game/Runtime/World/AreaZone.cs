@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace NycGame.World
 {
-    public enum Area { Street, Lobby, Elevator, Penthouse, Terrace, Shop }
+    public enum Area { Street, Lobby, Elevator, Penthouse, Terrace, Shop, EmpireLobby }
 
     /// <summary>Background loop a shop plays while the player is inside.</summary>
     public enum ShopAmbience { Hum, Fridge, Cafe, Music }

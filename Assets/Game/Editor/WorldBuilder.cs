@@ -27,6 +27,7 @@ namespace NycGame.EditorTools
         public const string BootstrapScene = ScenesFolder + "/Bootstrap.unity";
         public const string CityScene = ScenesFolder + "/City.unity";
         public const string PenthouseScene = ScenesFolder + "/Penthouse.unity";
+        public const string EmpireLobbyScene = ScenesFolder + "/EmpireLobby.unity";
         const string LayoutPath = "Assets/Game/Settings/CityLayout.asset";
         const string HdriPath = "Assets/ThirdParty/PolyHaven/HDRI/belfast_sunset_puresky_2k.hdr";
         const string SettingsFolder = "Assets/Game/Settings";
@@ -46,6 +47,7 @@ namespace NycGame.EditorTools
             PartyGuestBuilder.BuildAll();
 
             BuildPenthouseScene();
+            BuildEmpireLobbyScene();
             BuildCityScene();
             BuildBootstrapScene();
             BakeReflections();
@@ -159,6 +161,14 @@ namespace NycGame.EditorTools
             EditorSceneManager.SaveScene(scene, PenthouseScene);
         }
 
+        static void BuildEmpireLobbyScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var root = new GameObject("EmpireLobby").transform;
+            EmpireLobbyBuilder.Build(Layout.CreateGrid(), root);
+            EditorSceneManager.SaveScene(scene, EmpireLobbyScene);
+        }
+
         static void BuildBootstrapScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -180,10 +190,11 @@ namespace NycGame.EditorTools
                 new EditorBuildSettingsScene(BootstrapScene, true),
                 new EditorBuildSettingsScene(CityScene, true),
                 new EditorBuildSettingsScene(PenthouseScene, true),
+                new EditorBuildSettingsScene(EmpireLobbyScene, true),
             };
         }
 
-        /// <summary>Bakes each reflection probe with City + Penthouse open together.</summary>
+        /// <summary>Bakes each reflection probe with City, Penthouse and the Empire State lobby open together.</summary>
         static void BakeReflections()
         {
             var lighting = AssetDatabase.LoadAssetAtPath<LightingSettings>($"{SettingsFolder}/Lighting.lighting");
@@ -200,6 +211,7 @@ namespace NycGame.EditorTools
             EditorSceneManager.SaveScene(city);
 
             var penthouse = EditorSceneManager.OpenScene(PenthouseScene, OpenSceneMode.Additive);
+            var lobby = EditorSceneManager.OpenScene(EmpireLobbyScene, OpenSceneMode.Additive);
             string probeFolder = $"{MaterialLibrary.GeneratedRoot}/Probes";
             Directory.CreateDirectory(probeFolder);
             foreach (var probe in Object.FindObjectsByType<ReflectionProbe>())
@@ -215,7 +227,9 @@ namespace NycGame.EditorTools
             }
             EditorSceneManager.SaveScene(city);
             EditorSceneManager.SaveScene(penthouse);
+            EditorSceneManager.SaveScene(lobby);
             EditorSceneManager.CloseScene(penthouse, true);
+            EditorSceneManager.CloseScene(lobby, true);
         }
 
         /// <summary>Street probes are small (128 px), so they ship uncompressed on WebGL rather than as BC6H.</summary>

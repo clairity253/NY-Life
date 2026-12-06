@@ -51,21 +51,21 @@ namespace NycGame.EditorTools
 
         // ---------------- geometry helpers ----------------
 
-        static void WallZ(MatMesh mm, Mat m, float x0, float x1, float y0, float y1, float z, bool facingNegZ, float uv = 2f)
+        internal static void WallZ(MatMesh mm, Mat m, float x0, float x1, float y0, float y1, float z, bool facingNegZ, float uv = 2f)
         {
             if (x1 - x0 < 0.001f || y1 - y0 < 0.001f) return;
             if (facingNegZ) mm.Quad(m, new Vector3(x1, y0, z), new Vector3(x0, y0, z), new Vector3(x0, y1, z), new Vector3(x1, y1, z), uv);
             else mm.Quad(m, new Vector3(x0, y0, z), new Vector3(x1, y0, z), new Vector3(x1, y1, z), new Vector3(x0, y1, z), uv);
         }
 
-        static void WallX(MatMesh mm, Mat m, float z0, float z1, float y0, float y1, float x, bool facingPosX, float uv = 2f)
+        internal static void WallX(MatMesh mm, Mat m, float z0, float z1, float y0, float y1, float x, bool facingPosX, float uv = 2f)
         {
             if (z1 - z0 < 0.001f || y1 - y0 < 0.001f) return;
             if (facingPosX) mm.Quad(m, new Vector3(x, y0, z1), new Vector3(x, y0, z0), new Vector3(x, y1, z0), new Vector3(x, y1, z1), uv);
             else mm.Quad(m, new Vector3(x, y0, z0), new Vector3(x, y0, z1), new Vector3(x, y1, z1), new Vector3(x, y1, z0), uv);
         }
 
-        static void Horizontal(MatMesh mm, Mat m, float x0, float z0, float x1, float z1, float y, bool up, float uv = 2f)
+        internal static void Horizontal(MatMesh mm, Mat m, float x0, float z0, float x1, float z1, float y, bool up, float uv = 2f)
         {
             if (up) mm.Quad(m, new Vector3(x0, y, z0), new Vector3(x0, y, z1), new Vector3(x1, y, z1), new Vector3(x1, y, z0), uv);
             else mm.Quad(m, new Vector3(x0, y, z0), new Vector3(x1, y, z0), new Vector3(x1, y, z1), new Vector3(x0, y, z1), uv);
