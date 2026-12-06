@@ -81,6 +81,7 @@ namespace NycGame.EditorTools
             Sign(root, "LOBBY · FIFTH AVENUE", new Vector3(c.x + 2.5f, signY, core.yMax + 0.03f), 180f, 0.16f, 3.6f);
             Sign(root, "BUILT IN 410 DAYS · 1930 - 1931", new Vector3(core.xMin - 0.03f, signY, c.y), 90f, 0.16f, 6f);
             Sign(root, "1,454 FEET TO THE TIP", new Vector3(core.xMax + 0.03f, signY, c.y), -90f, 0.16f, 6f);
+            CrowdSpawner.Spawn(EmpireGalleryPlan.People(grid), root, "People", 80);
         }
 
         /// <summary>The tower at 1:220 standing in the case, built from the same code as the real one.</summary>

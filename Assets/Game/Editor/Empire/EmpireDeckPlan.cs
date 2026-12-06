@@ -86,6 +86,43 @@ namespace NycGame.EditorTools
             return list.ToArray();
         }
 
+        /// <summary>A couple and a group out on the deck; a group, someone at the north windows and a stroller inside.</summary>
+        public static CrowdPlan People(CityGrid g)
+        {
+            var c = EmpireLayout.Center(g);
+            var d = L.DeckInner(g);
+            var pav = L.Pavilion(g);
+            var room = L.PavilionRoom(g);
+            float y = L.DeckTop, south = (d.yMin + pav.yMin) * 0.5f, west = (d.xMin + pav.xMin) * 0.5f;
+            return new CrowdPlan()
+                .Group(c.x - 4f, y, south, 2, 0.45f, 90f)
+                .Group(west, y, c.y + 9f, 3, 0.65f)
+                .Group(c.x + 10f, y, c.y - 8f, 3, 0.65f)
+                .Single(c.x + 10f, y, room.yMax - 0.9f, 0f)
+                .Walker(y, new Vector2(room.xMin + 4.5f, c.y - 8.5f), new Vector2(c.x - 5f, c.y - 8.5f), new Vector2(c.x - 5f, c.y + 8.5f), new Vector2(room.xMin + 4.5f, c.y + 8.5f));
+        }
+
+        /// <summary>Two metres either side of each of the pavilion's four doorways.</summary>
+        public static Rect[] Doorways(CityGrid g)
+        {
+            var list = new List<Rect>();
+            foreach (var side in EmpireWalls.Outward(L.Pavilion(g)))
+                foreach (var o in L.PavilionOpenings(side.length))
+                {
+                    if (!o.door) continue;
+                    Vector3 a = side.P(o.a - 0.3f, 0f) - side.normal * 2f, b = side.P(o.b + 0.3f, 0f) + side.normal * 2f;
+                    list.Add(Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.z, b.z), Mathf.Max(a.x, b.x), Mathf.Max(a.z, b.z)));
+                }
+            return list.ToArray();
+        }
+
+        public static Rect[] KeepClear(CityGrid g)
+        {
+            var list = new List<Rect>(Doorways(g)) { L.Landing(L.Shuttle(g)[1]), L.Landing(L.Sky(g)[0]) };
+            foreach (var (foot, yaw) in Binoculars(g)) list.Add(L.ViewerSpot(foot, yaw));
+            return list.ToArray();
+        }
+
         /// <summary>A stretch of pavilion wall from the room's inner face out to the piers' fronts.</summary>
         static Bounds WallBox(EmpireWalls.Side side, float a, float b, float y0, float y1)
         {

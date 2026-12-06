@@ -88,6 +88,7 @@ namespace NycGame.EditorTools
 
             Sign(root, "86TH FLOOR OBSERVATORY", new Vector3(c.x + 3f, y0 + 4.6f, core.yMin - 0.03f), 0f, 0.3f, 7f);
             Sign(root, "102ND FLOOR", new Vector3(sky.Doorway.x, y0 + 3.4f, core.yMax + 0.03f), 180f, 0.25f, 3f);
+            CrowdSpawner.Spawn(EmpireDeckPlan.People(grid), root, "People", 86);
         }
 
         /// <summary>The binoculars' interaction trigger, its post's collider and its camera at the eyepieces.</summary>

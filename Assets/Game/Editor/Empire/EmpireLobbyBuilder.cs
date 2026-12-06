@@ -65,6 +65,7 @@ namespace NycGame.EditorTools
 
             Sign(root, "OBSERVATORY · 86 · 102", new Vector3(tx + 0.06f, Y0 + 4.2f, cz), -90f, 0.2f, 4.2f);
             Sign(root, "EMPIRE STATE BUILDING", new Vector3(r.xMin + 0.25f, Y0 + 0.62f, cz), -90f, 0.26f, 8f);
+            CrowdSpawner.Spawn(EmpireLobbyPlan.People(grid), root, "People", 1931);
         }
 
         /// <summary>Floor, long walls and ceiling between <paramref name="x0"/> and <paramref name="x1"/>.</summary>

@@ -88,5 +88,35 @@ namespace NycGame.EditorTools
                 Desk(g),
             };
         }
+
+        /// <summary>The guard at the desk, visitors in the queue, a group at the relief, a couple by the elevators and someone pacing.</summary>
+        public static CrowdPlan People(CityGrid g)
+        {
+            var r = Hall(g);
+            float y = HeroLayout.SidewalkTop, cz = r.center.y, tx = TurnstileX(g);
+            return new CrowdPlan()
+                .Single(Desk(g).center.x, y, r.yMin + 0.45f, 0f)
+                .Group(tx + 4.5f, y, cz + 1.75f, 2, 0.45f, 90f)
+                .Single(tx + 7f, y, cz - 1.75f, 270f)
+                .Group(r.xMin + 3.2f, y, cz - 2.6f, 3, 0.65f)
+                .Group(r.xMin + 9.5f, y, r.yMax - 1.1f, 2, 0.45f, 90f)
+                .Walker(y, new Vector2(r.xMin + 5f, cz + 2.6f), new Vector2(r.xMin + 16f, cz + 2.6f));
+        }
+
+        /// <summary>The way from the doors through the gates to the express, the doors' own floor, and the floor before every elevator.</summary>
+        public static Rect[] KeepClear(CityGrid g)
+        {
+            var r = Hall(g);
+            float cz = r.center.y, ex = ExpressX(g);
+            var list = new List<Rect>
+            {
+                Rect.MinMaxRect(ex - 1.2f, cz - 1.2f, r.xMax, cz + 1.2f),
+                Rect.MinMaxRect(ex - 1.2f, r.yMin, ex + 1.2f, cz),
+                Rect.MinMaxRect(r.xMax - 2f, r.yMin, r.xMax, r.yMax),
+            };
+            foreach (var (p, yaw) in ElevatorDoors(g))
+                list.Add(yaw == 0f ? Rect.MinMaxRect(p.x - 1.1f, r.yMin, p.x + 1.1f, r.yMin + 1.8f) : Rect.MinMaxRect(p.x - 1.1f, r.yMax - 1.8f, p.x + 1.1f, r.yMax));
+            return list.ToArray();
+        }
     }
 }

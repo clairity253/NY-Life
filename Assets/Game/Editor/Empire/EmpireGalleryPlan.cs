@@ -96,5 +96,21 @@ namespace NycGame.EditorTools
             foreach (var (r, h) in Solids(g)) list.Add(L.Box(r.xMin, y0, r.yMin, r.xMax, y0 + h, r.yMax));
             return list.ToArray();
         }
+
+        /// <summary>Two reading the photographs, a group by the model, someone at the south windows and a stroll round the west photo wall.</summary>
+        public static CrowdPlan People(CityGrid g)
+        {
+            var c = EmpireLayout.Center(g);
+            var r = L.Gallery(g);
+            float y = L.GalleryY;
+            return new CrowdPlan()
+                .Single(c.x - 11f, y, c.y + 12.4f, 180f)
+                .Single(c.x - 8.8f, y, c.y + 12.4f, 180f)
+                .Group(c.x + 12f, y, c.y + 3.4f, 3, 0.65f)
+                .Single(c.x + 7f, y, r.yMin + 1f, 180f)
+                .Walker(y, new Vector2(c.x - 17.5f, c.y - 7.5f), new Vector2(c.x - 17.5f, c.y + 7.5f), new Vector2(c.x - 23f, c.y + 7.5f), new Vector2(c.x - 23f, c.y - 7.5f));
+        }
+
+        public static Rect[] KeepClear(CityGrid g) => new[] { L.Landing(L.Express(g)[1]), L.Landing(L.Shuttle(g)[0]) };
     }
 }

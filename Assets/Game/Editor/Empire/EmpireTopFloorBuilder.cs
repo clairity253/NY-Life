@@ -90,6 +90,7 @@ namespace NycGame.EditorTools
             zone.gameObject.layer = LayerMask.NameToLayer("Ignore Raycast");
 
             Sign(root, "102ND FLOOR", new Vector3(sky.Doorway.x, y0 + 3.4f, core.yMax + 0.03f), 180f, 0.3f, 3f);
+            CrowdSpawner.Spawn(EmpireTopFloorPlan.People(grid), root, "People", 102);
         }
 
         /// <summary>The plaque's title and text on its lectern's brass plate, read from the lectern's front.</summary>

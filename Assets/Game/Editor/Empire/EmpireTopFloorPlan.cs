@@ -153,5 +153,29 @@ namespace NycGame.EditorTools
                 list.Add(L.Box(r.xMin, y0, r.yMin, r.xMax, top, r.yMax));
             return list.ToArray();
         }
+
+        /// <summary>A couple at the bar, someone at the north glass and a group by the plaques.</summary>
+        public static CrowdPlan People(CityGrid g)
+        {
+            var c = EmpireLayout.Center(g);
+            var room = L.TopRoom(g);
+            float y = L.TopFloorY;
+            return new CrowdPlan()
+                .Group(c.x - 1.2f, y, c.y + 1.6f, 2, 0.5f, 90f)
+                .Single(c.x + 3.6f, y, room.yMax - 1.6f, 0f)
+                .Group(c.x + 4.5f, y, c.y - 6.3f, 3, 0.65f);
+        }
+
+        /// <summary>The sky car's landing, the floor behind each telescope and in front of each plaque.</summary>
+        public static Rect[] KeepClear(CityGrid g)
+        {
+            var list = new List<Rect> { L.Landing(L.Sky(g)[1]) };
+            foreach (var e in Exhibits(g))
+            {
+                if (e.kind == ExhibitKind.Telescope) list.Add(L.ViewerSpot(e.foot, e.yaw));
+                if (e.kind == ExhibitKind.Plaque) list.Add(L.Footprint(e.foot + Quaternion.Euler(0f, e.yaw, 0f) * Vector3.forward * 0.6f, e.yaw, 0.6f, 0.5f));
+            }
+            return list.ToArray();
+        }
     }
 }
