@@ -51,6 +51,7 @@ namespace NycGame.EditorTools
             BuildPenthouseScene();
             BuildEmpireLobbyScene();
             BuildEmpireGalleryScene();
+            BuildEmpireDeckScene();
             BuildCityScene();
             BuildBootstrapScene();
             BakeReflections();
@@ -181,6 +182,14 @@ namespace NycGame.EditorTools
             EditorSceneManager.SaveScene(scene, EmpireGalleryScene);
         }
 
+        static void BuildEmpireDeckScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var root = new GameObject("Empire86").transform;
+            EmpireDeckBuilder.Build(Layout.CreateGrid(), root);
+            EditorSceneManager.SaveScene(scene, EmpireDeckScene);
+        }
+
         static void BuildBootstrapScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -204,10 +213,11 @@ namespace NycGame.EditorTools
                 new EditorBuildSettingsScene(PenthouseScene, true),
                 new EditorBuildSettingsScene(EmpireLobbyScene, true),
                 new EditorBuildSettingsScene(EmpireGalleryScene, true),
+                new EditorBuildSettingsScene(EmpireDeckScene, true),
             };
         }
 
-        /// <summary>Bakes each reflection probe with City, Penthouse, and the Empire State lobby and 80th floor open together.</summary>
+        /// <summary>Bakes each reflection probe with City, Penthouse, and the Empire State lobby, 80th and 86th floors open together.</summary>
         static void BakeReflections()
         {
             var lighting = AssetDatabase.LoadAssetAtPath<LightingSettings>($"{SettingsFolder}/Lighting.lighting");
@@ -226,6 +236,7 @@ namespace NycGame.EditorTools
             var penthouse = EditorSceneManager.OpenScene(PenthouseScene, OpenSceneMode.Additive);
             var lobby = EditorSceneManager.OpenScene(EmpireLobbyScene, OpenSceneMode.Additive);
             var gallery = EditorSceneManager.OpenScene(EmpireGalleryScene, OpenSceneMode.Additive);
+            var deck = EditorSceneManager.OpenScene(EmpireDeckScene, OpenSceneMode.Additive);
             string probeFolder = $"{MaterialLibrary.GeneratedRoot}/Probes";
             Directory.CreateDirectory(probeFolder);
             foreach (var probe in Object.FindObjectsByType<ReflectionProbe>())
@@ -243,9 +254,11 @@ namespace NycGame.EditorTools
             EditorSceneManager.SaveScene(penthouse);
             EditorSceneManager.SaveScene(lobby);
             EditorSceneManager.SaveScene(gallery);
+            EditorSceneManager.SaveScene(deck);
             EditorSceneManager.CloseScene(penthouse, true);
             EditorSceneManager.CloseScene(lobby, true);
             EditorSceneManager.CloseScene(gallery, true);
+            EditorSceneManager.CloseScene(deck, true);
         }
 
         /// <summary>Street probes are small (128 px), so they ship uncompressed on WebGL rather than as BC6H.</summary>
