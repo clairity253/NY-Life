@@ -125,7 +125,7 @@ Shader "NycGame/InteriorWindow"
                     }
                 }
 
-                // People standing on two planes nearer than the furniture, picked by the window's hash; the far one first.
+                // People standing on two planes nearer than the furniture, picked by the glass's own seed from its vertex data; the far one first.
                 // Atlas cells are 1 m x 2 m (8 x 2 of 256 x 512 texels); sampling stays 4 texels inside a cell so
                 // coarse mips don't bleed in the neighbour or wrap the bottom row into the top.
                 float2 gx = ddx(input.uv) * sizeM * float2(0.125, 0.25), gy = ddy(input.uv) * sizeM * float2(0.125, 0.25);
