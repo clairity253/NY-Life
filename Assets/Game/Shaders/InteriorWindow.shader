@@ -1,7 +1,8 @@
 Shader "NycGame/InteriorWindow"
 {
     // One material for every window. UV0 spans the glass 0–1; UV2 = (room 0–15, lit 0 off / 1 warm / 2 cool,
-    // blind 0–1, room depth in metres). The room is ray-cast as a box behind the glass (interior mapping).
+    // blind 0–1, room depth in metres; negative adds painted people from _People at that depth).
+    // The room is ray-cast as a box behind the glass (interior mapping).
     // At night (NycNight.hlsl globals) more windows switch on, picked by a hash of the window's centre.
     Properties
     {
@@ -21,6 +22,7 @@ Shader "NycGame/InteriorWindow"
 
         TEXTURE2D(_Rooms);   SAMPLER(sampler_Rooms);
         TEXTURE2D(_Palette);
+        TEXTURE2D(_People);  SAMPLER(sampler_People);
 
         CBUFFER_START(UnityPerMaterial)
             float4 _Rooms_ST;
@@ -85,7 +87,8 @@ Shader "NycGame/InteriorWindow"
                 return (cell + clamp(local, 0.004, 0.996)) * 0.25;
             }
 
-            half3 Interior(Varyings input, int room, float depthM, float3 viewTS, out float hitDepth)
+            half3 Interior(Varyings input, int room, float depthM, float3 viewTS, out float hitDepth,
+                           bool people, float seed, float2 sizeM, float floorM)
             {
                 // Room box in window units: x, y in [0,1], z from 0 (glass) to -depth.
                 float depth = max(depthM, 0.5) / _WindowWidth;
@@ -120,12 +123,38 @@ Shader "NycGame/InteriorWindow"
                         color = lerp(color, PaletteColor(room, 1) * 0.3, mask);
                     }
                 }
+
+                // People standing on two planes nearer than the furniture, picked by the window's hash; the far one first.
+                // Atlas cells are 1 m x 2 m (8 x 2 of 256 x 512 texels); sampling stays 4 texels inside a cell so
+                // coarse mips don't bleed in the neighbour or wrap the bottom row into the top.
+                float2 gx = ddx(input.uv) * sizeM * float2(0.125, 0.25), gy = ddy(input.uv) * sizeM * float2(0.125, 0.25);
+                if (people)
+                {
+                    const float2 inset = float2(4.0 / 256.0, 4.0 / 512.0);
+                    [unroll] for (int k = 1; k >= 0; k--)
+                    {
+                        float h = frac(seed * (7.31 + k * 3.17) + k * 0.37);
+                        if (h > 0.62) continue;
+                        float plane = depth * (0.22 + 0.2 * k);
+                        float tp = plane / -d.z;
+                        if (tp >= t) continue;
+                        float2 pp = (p + d * tp).xy;
+                        float cx = 0.18 + 0.64 * frac(h * 13.7);
+                        float2 local = float2((pp.x - cx) * sizeM.x + 0.5, (pp.y * sizeM.y + floorM) * 0.5);
+                        if (pp.y < 0 || any(local < 0) || any(local > 1)) continue;
+                        if (frac(h * 5.3) > 0.5) local.x = 1 - local.x;
+                        uint cell = (uint)(frac(h * 31.7) * 16);
+                        float2 uvP = (float2(cell % 8u, cell / 8u) + clamp(local, inset, 1 - inset)) * float2(0.125, 0.5);
+                        half4 person = SAMPLE_TEXTURE2D_GRAD(_People, sampler_People, uvP, gx, gy);
+                        color = lerp(color, person.rgb * lerp(1.0, 0.55, plane / depth), person.a);
+                    }
+                }
                 return color;
             }
 
             // World-space centre of this window quad, the same for every pixel on it: UV0 is affine over
             // the glass rectangle, so screen derivatives give the metres per UV unit along each axis.
-            float3 WindowCenter(float3 positionWS, float2 uv)
+            float3 WindowCenter(float3 positionWS, float2 uv, out float2 sizeM)
             {
                 float3 dpx = ddx(positionWS), dpy = ddy(positionWS);
                 float2 dux = ddx(uv), duy = ddy(uv);
@@ -133,6 +162,7 @@ Shader "NycGame/InteriorWindow"
                 det = abs(det) < 1e-10 ? (det < 0 ? -1e-10 : 1e-10) : det;
                 float3 pu = (dpx * duy.y - dpy * dux.y) / det;
                 float3 pv = (dpy * dux.x - dpx * duy.x) / det;
+                sizeM = float2(length(pu), length(pv));
                 return positionWS - pu * (uv.x - 0.5) - pv * (uv.y - 0.5);
             }
 
@@ -141,7 +171,8 @@ Shader "NycGame/InteriorWindow"
                 int room = (int)round(input.data.x);
                 int built = (int)round(input.data.y);
                 float blind = input.data.z;
-                float depthM = input.data.w > 0 ? input.data.w : 3.5;
+                float depthM = input.data.w != 0 ? abs(input.data.w) : 3.5;
+                bool people = input.data.w < 0;
 
                 float3 N = normalize(input.normalWS);
                 float3 T = normalize(input.tangentWS.xyz);
@@ -151,7 +182,8 @@ Shader "NycGame/InteriorWindow"
 
                 // Night: windows are at least 1.4 m apart, so a 1 m grid gives each its own hash. The odd
                 // offset keeps centres laid out on round numbers away from the grid's rounding edges.
-                float3 center = WindowCenter(input.positionWS, input.uv);
+                float2 sizeM;
+                float3 center = WindowCenter(input.positionWS, input.uv, sizeM);
                 float3 cell = round(center + float3(0.2371, 0.4129, 0.3317));
                 float pick = NycHash(cell + room * 0.37);
                 float2 ignite = NycIgnite(center, NycHash(cell.zxy + 17.0));
@@ -168,7 +200,7 @@ Shader "NycGame/InteriorWindow"
                     inside = lit > 0 ? litLight * 0.7 : half3(0.04, 0.05, 0.06);
                 #else
                     float hitDepth;
-                    inside = Interior(input, room, depthM, viewTS, hitDepth) * light;
+                    inside = Interior(input, room, depthM, viewTS, hitDepth, people, NycHash(cell + 11.3), sizeM, room >= 12 ? 0.5 : 0.1) * light;
                 #endif
 
                 if (input.uv.y > 1 - blind)

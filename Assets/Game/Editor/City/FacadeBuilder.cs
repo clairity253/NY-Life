@@ -10,6 +10,13 @@ namespace NycGame.EditorTools
     {
         const float RoomDepth = 3.5f, ShopDepth = 6f, LowRiseRecess = 0.2f, ShopRecess = 0.15f, EntranceRecess = 0.35f;
         public const float DoorGap = 1.4f;
+        internal const float EntranceKick = 0.1f, LobbyDepth = 5f;
+
+        /// <summary>Glass of a shop you can't walk into: one of the shop rooms, lit, with people inside.</summary>
+        internal static Vector4 ShopGlassData(int sign) => new Vector4(12 + sign % 4, 1f, 0f, -ShopDepth);
+
+        /// <summary>Entrance door glass: a lit lobby (office cells 8-11) with people inside.</summary>
+        internal static Vector4 EntranceGlassData(int seed) => new Vector4(8 + Mathf.Abs(seed) % 4, 1f, 0f, -LobbyDepth);
 
         public static void Build(BuildingPlan p, MassPlan mass, int face, FacadeLayout layout, MatMesh detail, MatMesh props)
         {
@@ -159,7 +166,7 @@ namespace NycGame.EditorTools
             {
                 Wall(detail, Mat.DarkTrim, f, s0, s1, y0, kick, 0f, 1f);
                 RecessedOpening(detail, Mat.DarkTrim, f, glass, ShopRecess, 1f);
-                Glass(detail, f, glass, ShopRecess, new Vector4(12 + shop.sign % 4, 1f, 0f, ShopDepth));
+                Glass(detail, f, glass, ShopRecess, ShopGlassData(shop.sign));
             }
 
             // Sign board: dark band with the lettered panel centred on its face.
@@ -182,7 +189,8 @@ namespace NycGame.EditorTools
         {
             float l = e.xMin, r = e.xMax, y0 = e.yMin, top = e.yMax, transom = top - 0.7f;
             RecessedOpening(detail, p.trim, f, e, EntranceRecess, 1.5f);
-            Wall(detail, Mat.DarkTrim, f, l, r, y0, transom, EntranceRecess, 1f);
+            Wall(detail, Mat.DarkTrim, f, l, r, y0, y0 + EntranceKick, EntranceRecess, 1f);
+            Glass(detail, f, Rect.MinMaxRect(l, y0 + EntranceKick, r, transom), EntranceRecess, EntranceGlassData(Mathf.RoundToInt(e.center.x * 13f + y0)));
             Wall(detail, Mat.WarmLight, f, l, r, transom, top, EntranceRecess, 1f);
             Band(detail, p.trim, f, l - 0.3f, l, y0, top + 0.35f, 0.08f);
             Band(detail, p.trim, f, r, r + 0.3f, y0, top + 0.35f, 0.08f);

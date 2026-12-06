@@ -70,7 +70,7 @@ namespace NycGame.EditorTools
         {
             const float bar = 0.09f, frameProud = 0.06f;
             Wall(mm, Mat.MarbleBlack, f, s0, s1, Y0, Y0 + Riser, 0f, 1.2f);
-            var shop = new Vector4(12 + rng.Next(4), 1f, (float)rng.NextDouble() * 0.3f, 6f);
+            var shop = new Vector4(12 + rng.Next(4), 1f, (float)rng.NextDouble() * 0.3f, -6f);
             mm.Quad(Mat.InteriorWindow, f.P(s0, Y0 + Riser), f.P(s1, Y0 + Riser), f.P(s1, Y0 + ShopHead), f.P(s0, Y0 + ShopHead), Vector2.zero, Vector2.one, shop);
             Band(mm, Mat.Bronze, f, s0, s0 + bar, Y0 + Riser, Y0 + ShopHead, frameProud);
             Band(mm, Mat.Bronze, f, s1 - bar, s1, Y0 + Riser, Y0 + ShopHead, frameProud);
