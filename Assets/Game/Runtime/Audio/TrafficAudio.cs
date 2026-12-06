@@ -236,6 +236,7 @@ namespace NycGame.Audio
                 case Area.Elevator: return 0.1f;
                 case Area.Terrace: return 0.25f;
                 case Area.Penthouse: return 0.1f;
+                case Area.EmpireLobby: return 0.15f;
                 default: return 1f;
             }
         }

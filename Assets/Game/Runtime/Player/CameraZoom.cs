@@ -53,6 +53,7 @@ namespace NycGame.Player
                 case Area.Lobby:
                 case Area.Penthouse: target = Mathf.Min(target, 3f); break;
                 case Area.Terrace: target = Mathf.Max(target, 4.5f); break;
+                case Area.EmpireLobby: target = Mathf.Min(target, 3.5f); break;
             }
             follow.CameraDistance = Mathf.Lerp(follow.CameraDistance, target, 1f - Mathf.Exp(-smoothing * Time.deltaTime));
         }

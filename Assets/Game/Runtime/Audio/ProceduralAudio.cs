@@ -134,6 +134,51 @@ namespace NycGame.Audio
             return Finish("CafeChatter", data);
         }
 
+        /// <summary>A big marble hall: a low murmur of many distant voices, soft room tone and the odd far-off heel click with a tail.</summary>
+        public static AudioClip LobbyMurmur(float seconds = 10f)
+        {
+            var rng = new System.Random(31);
+            int n = (int)(seconds * Rate);
+            var data = new float[n];
+            const int voices = 9;
+            var a = new float[voices];
+            var b = new float[voices];
+            var rate = new float[voices];
+            var phase = new float[voices];
+            for (int v = 0; v < voices; v++)
+            {
+                rate[v] = 2f + (float)rng.NextDouble() * 2.5f;
+                phase[v] = (float)rng.NextDouble() * 20f;
+            }
+            float room = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate, sum = 0f;
+                for (int v = 0; v < voices; v++)
+                {
+                    float white = (float)(rng.NextDouble() * 2 - 1), cut = 0.035f + 0.008f * v;
+                    a[v] += (white - a[v]) * cut;
+                    b[v] += (a[v] - b[v]) * cut * 0.5f;
+                    float syllable = Mathf.Max(0f, Mathf.Sin(t * rate[v] * Mathf.PI + phase[v]));
+                    float phrase = Mathf.Clamp01(Mathf.Sin(t * 0.35f + phase[v]) * 1.5f + 0.4f);
+                    sum += (a[v] - b[v]) * syllable * phrase;
+                }
+                room += ((float)(rng.NextDouble() * 2 - 1) - room) * 0.004f;
+                data[i] = sum * 0.8f + room * 0.6f;
+            }
+            foreach (float at in new[] { 0.7f, 1.25f, 3.4f, 3.95f, 6.2f, 8.1f })
+            {
+                int start = (int)(at * Rate);
+                for (int i = 0; i < Rate && start + i < n; i++)
+                {
+                    float t = (float)i / Rate;
+                    float click = Mathf.Exp(-t * 90f) + 0.35f * Mathf.Exp(-t * 6f) * Mathf.Exp(-Mathf.Repeat(t, 0.11f) * 40f);
+                    data[start + i] += click * (float)(rng.NextDouble() * 2 - 1) * 0.08f;
+                }
+            }
+            return Finish("LobbyMurmur", data);
+        }
+
         /// <summary>Slow four-chord loop: soft bass, electric-piano chords and a muffled kick.</summary>
         public static AudioClip BarMusic(float seconds = 8f)
         {
