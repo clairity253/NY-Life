@@ -83,15 +83,15 @@ namespace NycGame.EditorTools
         {
             string anim = Folder + "/Anim";
             AssetDatabase.DeleteAsset(anim);
-            AnimationClip Rocketbox(string clip, string state, bool loop) =>
-                CopyClip(CharacterImport.FindClip(CharacterImport.AnimationFbx(clip)), $"{anim}/Player_{state}.anim", loop);
+            AnimationClip Rocketbox(string clip, string state, bool loop, bool inPlace = false) =>
+                CopyClip(CharacterImport.FindClip(CharacterImport.AnimationFbx(clip)), $"{anim}/Player_{state}.anim", loop, inPlace);
             AnimationClip Ual(string clip, string state, bool loop) =>
                 CopyClip(CharacterImport.FindClip(CharacterImport.UalPath, clip), $"{anim}/Player_{state}.anim", loop);
 
             var rig = new Rig();
             var idle = Rocketbox("m_idle_neutral_01", "Idle", true);
             rig.walk = Rocketbox("m_walk_neutral_01", "Walk", true);
-            rig.run = InPlace(Rocketbox("m_run_neutral_01", "Run", true));
+            rig.run = Rocketbox("m_run_neutral_01", "Run", true, inPlace: true);
             var clap = Rocketbox("m_claphands_01", "Clap", true);
             rig.jumpStart = Ual("Jump_Start", "JumpStart", false);
             var jumpLoop = Ual("Jump_Loop", "JumpLoop", true);
@@ -226,7 +226,7 @@ namespace NycGame.EditorTools
         /// run moves 2 m a loop, and the loop-pose fix-up turns that travel with the body's ±11° hip swing into a 40 cm
         /// sway from side to side.
         /// </summary>
-        internal static AnimationClip InPlace(AnimationClip clip)
+        static void InPlace(AnimationClip clip)
         {
             foreach (var binding in AnimationUtility.GetCurveBindings(clip))
             {
@@ -242,12 +242,14 @@ namespace NycGame.EditorTools
                 }
                 AnimationUtility.SetEditorCurve(clip, binding, new AnimationCurve(keys));
             }
-            EditorUtility.SetDirty(clip);
-            return clip;
         }
 
-        /// <summary>Saves a copy of <paramref name="source"/> at <paramref name="path"/> with looping set.</summary>
-        internal static AnimationClip CopyClip(AnimationClip source, string path, bool loop)
+        /// <summary>
+        /// Saves a copy of <paramref name="source"/> at <paramref name="path"/> with looping set, optionally run on the spot
+        /// (<see cref="InPlace"/>). Edits must happen before the copy is saved: once it replaces an asset at the same path,
+        /// curve edits are lost on every other rebuild.
+        /// </summary>
+        internal static AnimationClip CopyClip(AnimationClip source, string path, bool loop, bool inPlace = false)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             AssetDatabase.DeleteAsset(path);
@@ -256,6 +258,7 @@ namespace NycGame.EditorTools
             var settings = AnimationUtility.GetAnimationClipSettings(copy);
             settings.loopTime = loop;
             AnimationUtility.SetAnimationClipSettings(copy, settings);
+            if (inPlace) InPlace(copy);
             AssetDatabase.CreateAsset(copy, path);
             return copy;
         }

@@ -104,7 +104,7 @@ namespace NycGame.EditorTools
                 s.motion = copy;
                 if (state == "Idle") machine.defaultState = s;
             }
-            var walk = PlayerRigBuilder.InPlace(PlayerRigBuilder.CopyClip(CharacterImport.FindClip(CharacterImport.AnimationFbx($"{p}_walk_neutral_01")), $"{anim}/{name}_Walk.anim", true));
+            var walk = PlayerRigBuilder.CopyClip(CharacterImport.FindClip(CharacterImport.AnimationFbx($"{p}_walk_neutral_01")), $"{anim}/{name}_Walk.anim", true, inPlace: true);
             var walkState = machine.AddState("Walk", new Vector3(500f, 0f, 0f));
             walkState.motion = walk;
             walkState.speedParameterActive = true;
