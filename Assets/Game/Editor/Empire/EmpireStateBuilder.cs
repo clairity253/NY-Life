@@ -71,17 +71,20 @@ namespace NycGame.EditorTools
                 EmpireFacade.Tier(mm, t.RectAt(c2), t, i == 0 ? EmpireLayout.GroundTop : t.y0, EmpireLayout.Floodlit(t) ? Mat.LimestoneWash : Mat.Limestone, 1811 + i);
                 detail.Add(mm.CreateObject($"Tier_{i}", tower.transform, $"{MeshFolder}/Tier_{i}.asset").GetComponent<Renderer>());
             }
-            var crown = Part(tower.transform, "Crown", mm => LandmarkBuilder.EmpireCrown(mm, c));
+            var crown = Part(tower.transform, "Crown", mm => LandmarkBuilder.EmpireCrown(mm, c, false));
+            var pavilion = Part(tower.transform, "Pavilion", mm => EmpirePavilion.Exterior(mm, grid));
+            var plain = Part(tower.transform, "PavilionPlain", mm => LandmarkBuilder.EmpirePavilionPlain(mm, c));
             var mid = Part(tower.transform, "Mid", mm => LandmarkBuilder.EmpireTiers(mm, c, true));
             var far = Part(tower.transform, "Far", mm => LandmarkBuilder.EmpireTiers(mm, c, false));
             detail.Add(crown);
+            detail.Add(pavilion);
 
             var lod = tower.AddComponent<LODGroup>();
             lod.SetLODs(new[]
             {
                 new LOD(LodDetail, detail.ToArray()),
-                new LOD(LodMid, new[] { mid, crown }),
-                new LOD(0f, new[] { far, crown }),
+                new LOD(LodMid, new[] { mid, crown, plain }),
+                new LOD(0f, new[] { far, crown, plain }),
             });
             lod.RecalculateBounds();
         }

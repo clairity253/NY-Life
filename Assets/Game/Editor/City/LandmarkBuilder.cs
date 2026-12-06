@@ -124,17 +124,16 @@ namespace NycGame.EditorTools
         /// Lit like the real one: one slim ring at the 86th-floor observatory, softly washed crown tiers with floodlit
         /// piers, the mast brightest, and a red beacon on the antenna. Shared by every level of detail.
         /// </summary>
-        public static void EmpireCrown(MatMesh mm, Vector3 c)
+        public static void EmpireCrown(MatMesh mm, Vector3 c, bool pavilion = true)
         {
             var tiers = EmpireLayout.Tiers();
             var deck = tiers[tiers.Length - 1];
-            mm.Mass(Mat.LimestoneWash, Mat.Roof, Centered(c, deck.width + 2f, deck.depth + 2f), EmpireLayout.DeckY - 1.2f, EmpireLayout.DeckY + 0.2f, 1f, 4f);
+            mm.Mass(Mat.LimestoneWash, Mat.Sidewalk, Centered(c, deck.width + 2f, deck.depth + 2f), EmpireLayout.DeckY - 1.2f, EmpireLayout.DeckY + 0.2f, 1f, 4f);
             float y0 = EmpireLayout.DeckY;
-            foreach (var t in EmpireLayout.Crown)
+            for (int i = 0; i < EmpireLayout.Crown.Length; i++)
             {
-                float tw = EmpireLayout.Width * t.w, td = EmpireLayout.Depth * t.d;
-                mm.Mass(Mat.LimestoneFlood, Mat.Roof, Centered(c, tw, td), y0, t.top, 2f, 4f);
-                Piers(mm, Mat.LimestoneWash, c, tw, td, y0, t.top - 0.6f);
+                var t = EmpireLayout.Crown[i];
+                if (i > 0 || pavilion) CrownTier(mm, c, t, y0);
                 y0 = t.top;
             }
 
@@ -144,6 +143,16 @@ namespace NycGame.EditorTools
             mm[Mat.LimestoneWash].AddCylinder(new Vector3(c.x, roof + 31f, c.z), 3.6f, 6f, 16, 0, 2f, mastTop - (roof + 37f));
             mm[Mat.Steel].AddCylinder(new Vector3(c.x, mastTop - 2f, c.z), 0.9f, EmpireLayout.Tip - BeaconSize - (mastTop - 2f), 8, 0, 1f);
             Beacon(mm, new Vector3(c.x, EmpireLayout.Tip - BeaconSize * 0.5f, c.z), 0.37f);
+        }
+
+        /// <summary>The 86th-floor pavilion as a plain floodlit block, for the tower's distant levels of detail.</summary>
+        public static void EmpirePavilionPlain(MatMesh mm, Vector3 c) => CrownTier(mm, c, EmpireLayout.Crown[0], EmpireLayout.DeckY);
+
+        static void CrownTier(MatMesh mm, Vector3 c, (float w, float d, float top) t, float y0)
+        {
+            float tw = EmpireLayout.Width * t.w, td = EmpireLayout.Depth * t.d;
+            mm.Mass(Mat.LimestoneFlood, Mat.Roof, Centered(c, tw, td), y0, t.top, 2f, 4f);
+            Piers(mm, Mat.LimestoneWash, c, tw, td, y0, t.top - 0.6f);
         }
 
         const float BeaconSize = 0.8f;
