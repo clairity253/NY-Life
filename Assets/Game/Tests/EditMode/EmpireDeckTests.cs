@@ -54,6 +54,19 @@ namespace NycGame.Tests
         }
 
         [Test]
+        public void TheSkyCar_OpensIntoThePavilion()
+        {
+            var g = Grid();
+            var c = EmpireDeckPlan.Colliders(g);
+            var s = EmpireTopLayout.Sky(g)[0];
+            var front = s.Doorway + s.DoorNormal * 1.2f + Vector3.up;
+            Assert.IsFalse(Solid(c, front));
+            Assert.IsFalse(Solid(c, s.car + Vector3.up), "the car's pocket is open");
+            Assert.IsTrue(EmpireTopLayout.PavilionRoom(g).Contains(new Vector2(front.x, front.z)));
+            Assert.IsTrue(Solid(c, s.Doorway + Vector3.up + Vector3.right * 1.5f), "core wall beside the door");
+        }
+
+        [Test]
         public void Binoculars_StandOnTheWalkway_LookingOut()
         {
             var g = Grid();

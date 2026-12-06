@@ -11,17 +11,19 @@ namespace NycGame.Tests
         static CityGrid Grid() => UnityEditor.AssetDatabase.LoadAssetAtPath<CityLayout>("Assets/Game/Settings/CityLayout.asset").CreateGrid();
 
         [Test]
-        public void BothCars_AreWired_ToTheirStopsScenesAndFloors()
+        public void EveryCar_IsWired_ToItsStopsScenesAndFloors()
         {
             var g = Grid();
             var root = new GameObject("test");
             try
             {
-                var (express, shuttle) = EmpireElevatorBuilder.Build(g, root.transform);
+                var (express, shuttle, sky) = EmpireElevatorBuilder.Build(g, root.transform);
                 Check(express, EmpireTopLayout.Express(g), new[] { 1, 80 }, new[] { "EmpireLobby", "Empire80" });
                 Check(shuttle, EmpireTopLayout.Shuttle(g), new[] { 80, 86 }, new[] { "", "Empire86" });
+                Check(sky, EmpireTopLayout.Sky(g), new[] { 86, 102 }, new[] { "", "Empire102" });
                 Assert.AreEqual(3, express.GetComponentsInChildren<ElevatorButton>().Length, "a call button at each landing, plus the panel");
                 Assert.AreEqual(LayerMask.NameToLayer("Elevator"), express.transform.Find("Car").gameObject.layer);
+                Assert.AreEqual(LayerMask.NameToLayer("Elevator"), sky.transform.Find("Car").gameObject.layer);
             }
             finally { Object.DestroyImmediate(root); }
         }

@@ -10,7 +10,8 @@ namespace NycGame.Elevators
     /// <summary>
     /// Drives a two-stop elevator car (stop 0 at the bottom). Loads the scene a stop needs before leaving for it, unloads
     /// the top stop's scene once back at the bottom, and never leaves the player stranded. The Meridian's car runs from
-    /// the lobby to the penthouse; the Empire State's run from the lobby to the 80th floor and from the 80th to the 86th.
+    /// the lobby to the penthouse; the Empire State's run from the lobby to the 80th floor, from the 80th to the
+    /// 86th and from the 86th to the 102nd.
     /// </summary>
     public class Elevator : MonoBehaviour
     {

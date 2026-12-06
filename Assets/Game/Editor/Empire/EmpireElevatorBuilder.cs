@@ -9,20 +9,23 @@ using L = NycGame.EditorTools.EmpireTopLayout;
 namespace NycGame.EditorTools
 {
     /// <summary>
-    /// The Empire State's two working elevators, in the City scene so they outlive the floor scenes they carry the player
-    /// between: the express from the lobby to the 80th floor and the shuttle from the 80th to the 86th. Art Deco cabs of
+    /// The Empire State's three working elevators, in the City scene so they outlive the floor scenes they carry the player
+    /// between: the express from the lobby to the 80th floor, the shuttle from the 80th to the 86th and the sky car from
+    /// the 86th to the 102nd. Art Deco cabs of
     /// walnut and brass on a checkered marble floor, brass doors with bronze inlay, a call button by each landing and a
     /// panel inside.
     /// </summary>
     public static class EmpireElevatorBuilder
     {
-        public static (Elevator express, Elevator shuttle) Build(CityGrid grid, Transform parent)
+        public static (Elevator express, Elevator shuttle, Elevator sky) Build(CityGrid grid, Transform parent)
         {
             var express = Rig("ExpressElevator", parent, L.Express(grid), new[] { 1, L.GalleryFloor },
                 new[] { EmpireLobbyPlan.SceneName, EmpireGalleryPlan.SceneName }, new[] { "Ride up to the 80th floor", "Ride down to the lobby" }, 16f);
             var shuttle = Rig("ShuttleElevator", parent, L.Shuttle(grid), new[] { L.GalleryFloor, L.DeckFloor },
                 new[] { "", EmpireDeckPlan.SceneName }, new[] { "Ride up to the 86th floor", "Ride down to the 80th floor" }, 6f);
-            return (express, shuttle);
+            var sky = Rig("SkyElevator", parent, L.Sky(grid), new[] { L.DeckFloor, L.TopFloor },
+                new[] { "", EmpireTopFloorPlan.SceneName }, new[] { "Ride up to the 102nd floor", "Ride down to the 86th floor" }, 8f);
+            return (express, shuttle, sky);
         }
 
         static Elevator Rig(string name, Transform parent, L.Stop[] stops, int[] floors, string[] scenes, string[] prompts, float travelSeconds)

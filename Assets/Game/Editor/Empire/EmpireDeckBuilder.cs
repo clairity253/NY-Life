@@ -10,7 +10,7 @@ namespace NycGame.EditorTools
 {
     /// <summary>
     /// The 86th floor, its own scene loaded by the shuttle: the indoor observatory (white marble floor, black marble
-    /// sills, tall windows on every side and four open doorways) round the shuttle's core, and on the open deck the
+    /// sills, tall windows on every side and four open doorways) round the core of the shuttle and the sky car, and on the open deck the
     /// coin-operated binoculars at the fence. The deck's paving, parapet and fence are the tower's own (City scene); this
     /// scene adds the floor and fence colliders and the deck's area.
     /// </summary>
@@ -24,6 +24,7 @@ namespace NycGame.EditorTools
             var c = EmpireLayout.Center(grid);
             float y0 = L.DeckTop, top = L.PavilionCeiling;
             var shuttle = L.Shuttle(grid)[1];
+            var sky = L.Sky(grid)[0];
 
             var mm = new MatMesh();
             Horizontal(mm, Mat.MarbleWhite, room.xMin, room.yMin, room.xMax, room.yMax, y0 + 0.01f, true, 1f);
@@ -48,8 +49,9 @@ namespace NycGame.EditorTools
                 mm[Mat.Brass].AddOrientedBox(side.P(side.length * 0.5f, top - 0.2f) + side.normal * 0.05f, side.along, Vector3.up, side.normal, new Vector3(side.length, 0.08f, 0.1f), 0, 1f);
                 mm[Mat.WarmLight].AddOrientedBox(side.P(side.length * 0.5f, top - 0.26f) + side.normal * 0.08f, side.along, Vector3.up, side.normal, new Vector3(side.length, 0.03f, 0.06f), 0, 1f);
             }
-            EmpireTopPieces.Core(mm, core, y0, top, shuttle.Doorway);
+            EmpireTopPieces.Core(mm, core, y0, top, shuttle.Doorway, sky.Doorway);
             EmpireLobbyPieces.ElevatorFrame(mm, shuttle.Doorway, shuttle.doorYaw, true);
+            EmpireLobbyPieces.ElevatorFrame(mm, sky.Doorway, sky.doorYaw, true);
             foreach (var (foot, yaw) in EmpireDeckPlan.Benches(grid)) EmpireTopPieces.Bench(mm, foot, yaw);
             mm.CreateObject("Observatory", root, $"{EmpireStateBuilder.MeshFolder}/Observatory.asset");
 
@@ -85,6 +87,7 @@ namespace NycGame.EditorTools
             indoors.gameObject.layer = LayerMask.NameToLayer("Ignore Raycast");
 
             Sign(root, "86TH FLOOR OBSERVATORY", new Vector3(c.x + 3f, y0 + 4.6f, core.yMin - 0.03f), 0f, 0.3f, 7f);
+            Sign(root, "102ND FLOOR", new Vector3(sky.Doorway.x, y0 + 3.4f, core.yMax + 0.03f), 180f, 0.25f, 3f);
         }
 
         /// <summary>The binoculars' interaction trigger, its post's collider and its camera at the eyepieces.</summary>

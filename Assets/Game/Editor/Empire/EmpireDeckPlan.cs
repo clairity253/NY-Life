@@ -76,7 +76,7 @@ namespace NycGame.EditorTools
                 list.Add(WallBox(side, door.b, side.length, y0, top));
                 list.Add(WallBox(side, door.a, door.b, door.hi, top));
             }
-            foreach (var r in L.Subtract(L.PavilionCore(g), new[] { L.Shuttle(g)[1].Pocket }))
+            foreach (var r in L.Subtract(L.PavilionCore(g), new[] { L.Shuttle(g)[1].Pocket, L.Sky(g)[0].Pocket }))
                 list.Add(L.Box(r.xMin, y0, r.yMin, r.xMax, L.PavilionCeiling, r.yMax));
             foreach (var (foot, yaw) in Benches(g))
             {
