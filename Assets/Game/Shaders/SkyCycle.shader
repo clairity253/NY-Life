@@ -46,6 +46,20 @@ Shader "NycGame/SkyCycle"
             float4 _NycConstLines[64];   // pairs of end directions
             float4 _NycConstCounts;      // x stars, y lines
             float4 _NycMeteors[12];      // per meteor: (from, brightness), (to, progress), (tail, -, -, -)
+            float4 _NycMeteorMask;       // a firework message in front of the sky: xyz forward, w strength
+            float4 _NycMeteorMaskRight;  // xyz right, w half width as a tangent
+            float4 _NycMeteorMaskUp;     // xyz up, w half height as a tangent
+
+            // Shooting stars sit far behind the fireworks, so where a message burns they only glimmer through.
+            half MeteorVisibility(float3 w)
+            {
+                if (_NycMeteorMask.w <= 0) return 1;
+                float fw = dot(w, _NycMeteorMask.xyz);
+                if (fw <= 0) return 1;
+                float2 q = abs(float2(dot(w, _NycMeteorMaskRight.xyz), dot(w, _NycMeteorMaskUp.xyz))) / fw;
+                float outside = max(q.x - _NycMeteorMaskRight.w, q.y - _NycMeteorMaskUp.w);
+                return 1 - (1 - smoothstep(-0.006, 0.006, outside)) * _NycMeteorMask.w * 0.92;
+            }
 
             float Hash13(float3 p)
             {
@@ -109,12 +123,13 @@ Shader "NycGame/SkyCycle"
                         float3 n = normalize(cross(a, b));
                         if (dot(cross(a, w), n) <= 0 || dot(cross(w, b), n) <= 0) continue;
                         float perp = dot(w, n), width = pixel * 0.8;
-                        float gap = smoothstep(0.006, 0.013, min(length(w - a), length(w - b)));
+                        float gap = smoothstep(0.003, 0.0065, min(length(w - a), length(w - b)));
                         col += half3(0.45, 0.62, 1.0) * 0.07 * exp(-perp * perp / (width * width)) * gap;
                     }
                     col *= above;
                 }
 
+                half shown = MeteorVisibility(w);
                 for (int m = 0; m < 4; m++)
                 {
                     float4 from = _NycMeteors[m * 3], to = _NycMeteors[m * 3 + 1];
@@ -139,7 +154,7 @@ Shader "NycGame/SkyCycle"
                         float3 at = from.xyz * cos(head * total) + t * sin(head * total);
                         meteor += half3(1.0, 0.97, 0.9) * Spot(length(w - at), 0.0018 * from.w, pixel) * 5.0;
                     }
-                    col += meteor * from.w * fade * smoothstep(-0.02, 0.06, h);
+                    col += meteor * from.w * fade * smoothstep(-0.02, 0.06, h) * shown;
                 }
                 return col * _NycStarLevel;
             }

@@ -15,6 +15,38 @@ namespace NycGame.Look
         static readonly int StarsId = Shader.PropertyToID("_NycConstStars");
         static readonly int LinesId = Shader.PropertyToID("_NycConstLines");
         static readonly int CountsId = Shader.PropertyToID("_NycConstCounts");
+        static readonly int MaskId = Shader.PropertyToID("_NycMeteorMask");
+        static readonly int MaskRightId = Shader.PropertyToID("_NycMeteorMaskRight");
+        static readonly int MaskUpId = Shader.PropertyToID("_NycMeteorMaskUp");
+
+        /// <summary>
+        /// The patch of sky a firework message covers, as seen from its viewer: shooting stars passing behind it are
+        /// dimmed there. Half extents are tangents of the half angles along right and up.
+        /// </summary>
+        public struct MessageMask
+        {
+            public Vector3 forward, right, up;
+            public Vector2 half;
+
+            public static MessageMask Frame(Vector3 eye, Vector3 center, Vector3 right, Vector2 halfSize)
+            {
+                var d = center - eye;
+                float distance = Mathf.Max(1f, d.magnitude);
+                var f = d / distance;
+                var r = Vector3.ProjectOnPlane(right, f).normalized;
+                return new MessageMask { forward = f, right = r, up = Vector3.Cross(f, r), half = halfSize / distance };
+            }
+
+            /// <summary>Whether direction <paramref name="w"/> lies behind the message (the shader softens the edge).</summary>
+            public bool Inside(Vector3 w)
+            {
+                float fw = Vector3.Dot(w, forward);
+                return fw > 0f && Mathf.Abs(Vector3.Dot(w, right)) / fw <= half.x && Mathf.Abs(Vector3.Dot(w, up)) / fw <= half.y;
+            }
+        }
+
+        MessageMask mask;
+        float maskStart, maskEnd = -1f;
 
         [Tooltip("Seconds between random shooting stars at full night (min, max).")]
         public Vector2 meteorInterval = new Vector2(3f, 8f);
@@ -52,7 +84,7 @@ namespace NycGame.Look
         {
             new Constellation   // Orion, rising in the south-east with its belt of three
             {
-                azimuth = 150f, elevation = 28f, roll = 0f, scale = 1.25f,
+                azimuth = 150f, elevation = 28f, roll = 0f, scale = 0.7f,
                 stars = new[]
                 {
                     new Star(-4f, 6f, 1f),      // Betelgeuse
@@ -68,7 +100,7 @@ namespace NycGame.Look
             },
             new Constellation   // The Big Dipper, low in the north
             {
-                azimuth = 345f, elevation = 26f, roll = 10f, scale = 1.1f,
+                azimuth = 345f, elevation = 26f, roll = 10f, scale = 0.55f,
                 stars = new[]
                 {
                     new Star(5f, 2f, 0.9f),     // Dubhe
@@ -83,7 +115,7 @@ namespace NycGame.Look
             },
             new Constellation   // Cassiopeia's W, high in the north-east
             {
-                azimuth = 40f, elevation = 52f, roll = 0f, scale = 1.2f,
+                azimuth = 40f, elevation = 52f, roll = 0f, scale = 0.65f,
                 stars = new[]
                 {
                     new Star(-8f, 2f, 0.75f),   // Caph
@@ -96,7 +128,7 @@ namespace NycGame.Look
             },
             new Constellation   // The Pleiades, a tight sparkle in the east
             {
-                azimuth = 95f, elevation = 42f, roll = 0f, scale = 1f,
+                azimuth = 95f, elevation = 42f, roll = 0f, scale = 0.7f,
                 stars = new[]
                 {
                     new Star(0f, 0f, 0.7f), new Star(-0.9f, 0.3f, 0.55f), new Star(0.7f, 0.6f, 0.5f),
@@ -143,6 +175,7 @@ namespace NycGame.Look
             for (int i = 0; i < meteorData.Length; i++) meteorData[i] = Vector4.zero;
             Shader.SetGlobalVectorArray(MeteorsId, meteorData);
             Shader.SetGlobalVector(CountsId, Vector4.zero);
+            Shader.SetGlobalVector(MaskId, Vector4.zero);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -192,14 +225,34 @@ namespace NycGame.Look
 
         /// <summary>
         /// A bright golden shooting star that crosses behind a sky message centred on <paramref name="center"/>, as seen
-        /// from <paramref name="eye"/>: in above its top-left corner, out past its lower right.
+        /// from <paramref name="eye"/>: in above its top-left corner, out past its lower right. The message, laid out
+        /// along <paramref name="right"/> with <paramref name="halfSize"/> metres, hides it for <paramref name="hold"/> seconds.
         /// </summary>
-        public void ShootBehind(Vector3 eye, Vector3 center, float delay)
+        public void ShootBehind(Vector3 eye, Vector3 center, Vector3 right, Vector2 halfSize, float delay, float hold)
+        {
+            BehindPath(eye, center, out var from, out var to);
+            Shoot(from, to, 1.8f, 3f, delay, 0.5f);
+            mask = MessageMask.Frame(eye, center, right, halfSize);
+            maskStart = Time.time;
+            maskEnd = Time.time + hold;
+        }
+
+        /// <summary>Where the golden shooting star of <see cref="ShootBehind"/> starts and ends.</summary>
+        public static void BehindPath(Vector3 eye, Vector3 center, out Vector3 from, out Vector3 to)
         {
             var d = center - eye;
             float azimuth = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
             float elevation = Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
-            Shoot(Direction(azimuth - 30f, elevation + 9f), Direction(azimuth + 34f, elevation - 6f), 1.8f, 3f, delay, 0.5f);
+            from = Direction(azimuth - 30f, elevation + 9f);
+            to = Direction(azimuth + 34f, elevation - 6f);
+        }
+
+        void UploadMask(float now)
+        {
+            float strength = now > maskEnd ? 0f : Mathf.Clamp01((now - maskStart) / 0.25f) * Mathf.Clamp01((maskEnd - now) / 0.6f);
+            Shader.SetGlobalVector(MaskId, new Vector4(mask.forward.x, mask.forward.y, mask.forward.z, strength));
+            Shader.SetGlobalVector(MaskRightId, new Vector4(mask.right.x, mask.right.y, mask.right.z, mask.half.x));
+            Shader.SetGlobalVector(MaskUpId, new Vector4(mask.up.x, mask.up.y, mask.up.z, mask.half.y));
         }
 
         void Update()
@@ -226,6 +279,7 @@ namespace NycGame.Look
                 meteorData[i * 3 + 2] = new Vector4(m.tail, 0f, 0f, 0f);
             }
             Shader.SetGlobalVectorArray(MeteorsId, meteorData);
+            UploadMask(now);
         }
 
         float Range(float a, float b) => a + (float)rng.NextDouble() * (b - a);

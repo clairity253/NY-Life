@@ -141,7 +141,10 @@ Four design specs live in `docs/superpowers/specs/`, and the first three have im
      procedural twinkling stars, Orion / Big Dipper / Cassiopeia / Pleiades with faint lines, and
      shooting stars. `DayCycle.StarLevel` fades them in (globals `_NycStarLevel`); `NightSky` (added by
      `DayCycle`) uploads the constellations and drives up to 4 meteors (`_NycMeteors`). The fireworks call
-     `NightSky.ShootBehind` so a bright shooting star crosses behind MERRY CHRISTMAS as it pops.
+     `NightSky.ShootBehind` so a bright shooting star crosses behind MERRY CHRISTMAS as it pops. Fireworks are
+    additive and can't hide the sky, so `ShootBehind` also uploads an angular mask of the message
+    (`_NycMeteorMask*`, sized by `Fireworks.MessageHalfSize`) and the sky shader dims meteors inside it while
+    the text holds. Constellations are kept small (each spans at most 14°, see `NightSkyTests`).
    - Phones: `GameInput.TouchActive` (`Application.isMobilePlatform`, or `ForceTouch` to test in the
      editor) switches to `TouchControls`: floating stick on the left, drag-to-look on the right, JUMP,
      RUN (toggle) and pause buttons, a tappable interact prompt, and a "turn your phone sideways" cover in

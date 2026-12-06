@@ -880,6 +880,15 @@ namespace NycGame.Fx
             return dots;
         }
 
+        /// <summary>Half width and height in metres of a burst <paramref name="message"/>, its letters' glow included.</summary>
+        public static Vector2 MessageHalfSize(int message, float scale, float reach)
+        {
+            float x = 0f, y = 0f;
+            foreach (var dot in MessageDots[message]) { x = Mathf.Max(x, Mathf.Abs(dot.x)); y = Mathf.Max(y, Mathf.Abs(dot.y)); }
+            float pitch = LetterPitch * scale, glow = LetterSize * 0.6f * reach;
+            return new Vector2(x * pitch + glow, y * pitch + glow);
+        }
+
         /// <summary>Christmas letters alternate holly red and green; New Year letters cycle gold, champagne and ice.</summary>
         static Color LetterColor(int message, int letter)
         {
@@ -893,8 +902,9 @@ namespace NycGame.Fx
         {
             bool framed = overlayRight.sqrMagnitude > 0.5f;
             var right = framed ? overlayRight : Vector3.Cross(Vector3.up, at - ViewerPosition());
-            if (message == 0) NycGame.Look.NightSky.Instance?.ShootBehind(framed ? overlayEye : ViewerPosition(), at, 0.15f);
             right = right.sqrMagnitude > 1e-4f ? right.normalized : Vector3.right;
+            if (message == 0)
+                NycGame.Look.NightSky.Instance?.ShootBehind(framed ? overlayEye : ViewerPosition(), at, right, MessageHalfSize(message, scale, reach), 0.15f, TextHold + 0.7f);
             float pitch = LetterPitch * scale, drag = LayerDrag[(int)Layer.Letter];
             foreach (var dot in MessageDots[message])
             {

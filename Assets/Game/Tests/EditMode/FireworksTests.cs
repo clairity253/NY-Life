@@ -156,6 +156,20 @@ namespace NycGame.Tests
         }
 
         [Test]
+        public void MessageHalfSize_CoversEveryLetterWithItsGlow()
+        {
+            for (int m = 0; m < Fireworks.Messages.Length; m++)
+            {
+                var half = Fireworks.MessageHalfSize(m, 1.2f, 1.5f);
+                foreach (var d in Fireworks.TextDots(Fireworks.Messages[m]))
+                {
+                    Assert.LessOrEqual(Mathf.Abs(d.x) * Fireworks.LetterPitch * 1.2f + 1.5f * 2f, half.x + 1e-3f);
+                    Assert.LessOrEqual(Mathf.Abs(d.y) * Fireworks.LetterPitch * 1.2f + 1.5f * 2f, half.y + 1e-3f);
+                }
+            }
+        }
+
+        [Test]
         public void GrandOpening_FiresSevenShellsAcrossTheFrameBeforeTheMessages()
         {
             var events = Fireworks.GrandOpening();
