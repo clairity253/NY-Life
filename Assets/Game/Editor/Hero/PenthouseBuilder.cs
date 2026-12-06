@@ -138,7 +138,7 @@ namespace NycGame.EditorTools
             }
         }
 
-        static void Place(PlanItem item, MatMesh mm, Transform props, Transform colliders, float floor, float top)
+        internal static void Place(PlanItem item, MatMesh mm, Transform props, Transform colliders, float floor, float top)
         {
             var p = new Vector3(item.position.x, floor + item.position.y, item.position.z);
             switch (item.kind)

@@ -91,7 +91,7 @@ namespace NycGame.EditorTools
         }
 
         /// <summary>The binoculars' interaction trigger, its post's collider and its camera at the eyepieces.</summary>
-        static void Viewer(Transform parent, string name, Vector3 foot, float yaw)
+        internal static void Viewer(Transform parent, string name, Vector3 foot, float yaw, string noun = "binoculars")
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -113,7 +113,9 @@ namespace NycGame.EditorTools
             cam.Lens.NearClipPlane = 0.3f;
             cam.Lens.FarClipPlane = 3000f;
             cam.enabled = false;
-            SerializedTools.Set(go.AddComponent<Binoculars>(), "view", cam);
+            var binoculars = go.AddComponent<Binoculars>();
+            SerializedTools.Set(binoculars, "view", cam);
+            SerializedTools.Set(binoculars, "noun", noun);
         }
     }
 }

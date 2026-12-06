@@ -184,5 +184,44 @@ namespace NycGame.Tests
             Assert.That(pin.x, Is.InRange(0f, 1f));
             Assert.That(pin.y, Is.InRange(0f, 1f));
         }
+
+        [Test]
+        public void ATelescope_SaysTelescope()
+        {
+            var go = new GameObject("T");
+            try
+            {
+                var b = go.AddComponent<NycGame.World.Binoculars>();
+                SerializedTools.Set(b, "noun", "telescope");
+                Assert.AreEqual("Look through the telescope", b.Prompt);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void TheMuseumPieces_AreBuilt()
+        {
+            var mm = new MatMesh();
+            var foot = new Vector3(0f, 381f, 0f);
+            EmpireTopPieces.Telescope(mm, foot, 0f);
+            EmpireTopPieces.MastModel(mm, foot);
+            EmpireTopPieces.MapTable(mm, foot, new Vector2(0.5f, 0.5f));
+            EmpireTopPieces.Lectern(mm, foot, 180f);
+            EmpireTopPieces.BarCounter(mm, foot, -90f, 3.2f, 1.1f);
+            EmpireTopPieces.BarBack(mm, foot, -90f, 3.2f, 0.95f);
+            Assert.Greater(mm[Mat.Brass].VertexCount, 0);
+            Assert.AreEqual(4, mm[Mat.CityMap].VertexCount, "one map quad");
+        }
+
+        [Test]
+        public void TheCityMap_ShowsWaterLandAndPark()
+        {
+            var tex = ProceduralTextures.CityMap(Grid());
+            Assert.AreEqual(512, tex.width);
+            Assert.AreEqual(768, tex.height);
+            var colours = new System.Collections.Generic.HashSet<Color32>();
+            for (int y = 0; y < tex.height; y += 16) for (int x = 0; x < tex.width; x += 16) colours.Add(tex.GetPixel(x, y));
+            Assert.GreaterOrEqual(colours.Count, 4, "water, land, park, city blocks and streets");
+        }
     }
 }

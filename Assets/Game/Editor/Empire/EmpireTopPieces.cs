@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace NycGame.EditorTools
 {
-    /// <summary>Code-built pieces for the Empire State's 80th and 86th floors.</summary>
+    /// <summary>Code-built pieces for the Empire State's 80th, 86th and 102nd floors.</summary>
     public static class EmpireTopPieces
     {
         public const float PhotoWallLength = 4f, PhotoWallHeight = 2.6f;
@@ -69,6 +69,100 @@ namespace NycGame.EditorTools
                 mm[Mat.Black].AddOrientedBox(head + r * x - f * 0.19f, r, Vector3.up, f, new Vector3(0.06f, 0.06f, 0.06f), 0, 1f);
             }
             mm[Mat.Brass].AddOrientedBox(head + Vector3.up * 0.16f, r, Vector3.up, f, new Vector3(0.12f, 0.05f, 0.1f), 0, 1f);
+        }
+
+        /// <summary>A brass telescope on a walnut tripod looking along local +Z, its eyepiece at <see cref="EyeHeight"/>.</summary>
+        public static void Telescope(MatMesh mm, Vector3 foot, float yaw)
+        {
+            var turn = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 r = turn * Vector3.right, f = turn * Vector3.forward;
+            var hub = foot + Vector3.up * (EyeHeight - 0.22f);
+            for (int i = 0; i < 3; i++)
+            {
+                float a = i * 120f * Mathf.Deg2Rad;
+                var toe = foot + (r * Mathf.Sin(a) + f * Mathf.Cos(a)) * 0.38f;
+                var along = (hub - toe).normalized;
+                var side = Vector3.Cross(along, Vector3.up).normalized;
+                mm[Mat.WalnutPanel].AddOrientedBox((hub + toe) * 0.5f, side, along, Vector3.Cross(side, along), new Vector3(0.04f, Vector3.Distance(hub, toe), 0.04f), 0, 1f);
+            }
+            mm[Mat.Brass].AddOrientedBox(hub + Vector3.up * 0.05f, r, Vector3.up, f, new Vector3(0.1f, 0.1f, 0.1f), 0, 1f);
+            var tilt = Quaternion.AngleAxis(-6f, r);
+            Vector3 up = tilt * Vector3.up, fwd = tilt * f;
+            var mid = foot + Vector3.up * (EyeHeight - 0.08f) + fwd * 0.18f;
+            mm[Mat.Brass].AddOrientedBox(mid, r, up, fwd, new Vector3(0.11f, 0.11f, 0.8f), 0, 1f);
+            mm[Mat.Brass].AddOrientedBox(mid + fwd * 0.36f, r, up, fwd, new Vector3(0.15f, 0.15f, 0.12f), 0, 1f);
+            mm[Mat.Black].AddOrientedBox(mid + fwd * 0.425f, r, up, fwd, new Vector3(0.13f, 0.13f, 0.01f), 0, 1f);
+            mm[Mat.Black].AddOrientedBox(foot + Vector3.up * EyeHeight - f * 0.2f, r, up, fwd, new Vector3(0.04f, 0.04f, 0.1f), 0, 1f);
+        }
+
+        /// <summary>The 1931 mooring-mast scheme in miniature for <see cref="ModelCase"/>: the crown's top, the mast and an airship tied to it.</summary>
+        public static void MastModel(MatMesh mm, Vector3 foot)
+        {
+            var b = foot + Vector3.up * (PlinthHeight + 0.04f) + Vector3.left * 0.2f;
+            mm.Box(Mat.MarbleWhite, b + Vector3.up * 0.15f, new Vector3(0.5f, 0.3f, 0.36f), 1f);
+            mm.Box(Mat.MarbleWhite, b + Vector3.up * 0.36f, new Vector3(0.36f, 0.12f, 0.26f), 1f);
+            mm[Mat.BrushedSteel].AddCylinder(b + Vector3.up * 0.42f, 0.07f, 0.55f, 10, 0, 1f);
+            mm[Mat.BrushedSteel].AddCylinder(b + Vector3.up * 0.97f, 0.03f, 0.3f, 8, 0, 1f, 0.1f);
+            var nose = b + Vector3.up * 1.22f + Vector3.right * 0.03f;
+            for (int i = 0; i < 6; i++)
+            {
+                float t = i / 5f;
+                DecoPieces.Sphere(mm, Mat.BrushedSteel, nose + Vector3.right * (0.12f + t * 0.5f), 0.02f + 0.1f * Mathf.Sin(Mathf.Lerp(0.35f, 2.9f, t)), 4, 8);
+            }
+            mm.Box(Mat.BrushedSteel, nose + Vector3.right * 0.66f, new Vector3(0.1f, 0.18f, 0.01f), 1f);
+            mm.Box(Mat.BrushedSteel, nose + Vector3.right * 0.66f, new Vector3(0.1f, 0.01f, 0.18f), 1f);
+            mm.Box(Mat.Black, nose + Vector3.right * 0.015f, new Vector3(0.05f, 0.005f, 0.005f), 1f);
+        }
+
+        /// <summary>A walnut table with the city map under glass, north along +Z, and a gold pin at <paramref name="pin"/> (0-1 across the map).</summary>
+        public static void MapTable(MatMesh mm, Vector3 foot, Vector2 pin)
+        {
+            const float w = 1.2f, d = 1.8f, h = 0.86f;
+            mm.Box(Mat.WalnutPanel, foot + Vector3.up * (h * 0.5f), new Vector3(w, h, d), 1f);
+            mm.Box(Mat.Brass, foot + Vector3.up * (h + 0.015f), new Vector3(w + 0.04f, 0.03f, d + 0.04f), 1f);
+            float y = foot.y + h + 0.032f, x0 = foot.x - w * 0.5f + 0.05f, x1 = foot.x + w * 0.5f - 0.05f, z0 = foot.z - d * 0.5f + 0.05f, z1 = foot.z + d * 0.5f - 0.05f;
+            mm.Quad(Mat.CityMap, new Vector3(x0, y, z1), new Vector3(x1, y, z1), new Vector3(x1, y, z0), new Vector3(x0, y, z0), new Vector2(0f, 1f), new Vector2(1f, 0f));
+            mm[Mat.Gold].AddCylinder(new Vector3(Mathf.Lerp(x0, x1, pin.x), y, Mathf.Lerp(z0, z1, pin.y)), 0.012f, 0.06f, 8, 0, 1f, 0.03f);
+            mm.Box(Mat.ClearGlass, foot + Vector3.up * (h + 0.045f), new Vector3(w, 0.01f, d), 1f);
+        }
+
+        /// <summary>The slope of a <see cref="Lectern"/>'s top: tilted up towards the reader standing on local +Z.</summary>
+        public static Quaternion LecternTilt(float yaw) => Quaternion.AngleAxis(35f, Quaternion.Euler(0f, yaw, 0f) * Vector3.right) * Quaternion.Euler(0f, yaw, 0f);
+        public const float LecternTop = 1.06f;
+
+        /// <summary>A walnut lectern with a sloping brass plate, read from local +Z.</summary>
+        public static void Lectern(MatMesh mm, Vector3 foot, float yaw)
+        {
+            var turn = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 r = turn * Vector3.right, f = turn * Vector3.forward;
+            mm[Mat.WalnutPanel].AddOrientedBox(foot + Vector3.up * 0.5f, r, Vector3.up, f, new Vector3(0.36f, 1f, 0.22f), 0, 1f);
+            var tilt = LecternTilt(yaw);
+            Vector3 pu = tilt * Vector3.up, pf = tilt * Vector3.forward;
+            var top = foot + Vector3.up * LecternTop;
+            mm[Mat.WalnutPanel].AddOrientedBox(top, r, pu, pf, new Vector3(0.56f, 0.04f, 0.4f), 0, 1f);
+            mm[Mat.Brass].AddOrientedBox(top + pu * 0.022f, r, pu, pf, new Vector3(0.5f, 0.005f, 0.34f), 0, 1f);
+        }
+
+        /// <summary>A walnut bar front with a black marble top, a brass foot rail and glasses, <paramref name="length"/> along local X, served from local -Z.</summary>
+        public static void BarCounter(MatMesh mm, Vector3 foot, float yaw, float length, float height)
+        {
+            var turn = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 r = turn * Vector3.right, f = turn * Vector3.forward, up = Vector3.up;
+            mm[Mat.WalnutPanel].AddOrientedBox(foot + up * (height * 0.5f - 0.03f), r, up, f, new Vector3(length, height - 0.06f, 0.5f), 0, 1f);
+            mm[Mat.MarbleBlack].AddOrientedBox(foot + up * (height - 0.03f) + f * 0.04f, r, up, f, new Vector3(length + 0.08f, 0.06f, 0.6f), 0, 1f);
+            mm[Mat.Brass].AddOrientedBox(foot + up * 0.22f + f * 0.36f, r, up, f, new Vector3(length, 0.04f, 0.04f), 0, 1f);
+            for (float x = -length * 0.5f + 0.4f; x < length * 0.5f - 0.2f; x += 0.7f)
+                mm[Mat.ClearGlass].AddCylinder(foot + up * height + r * x - f * 0.1f, 0.035f, 0.12f, 8, 0, 1f);
+        }
+
+        /// <summary>A back cabinet against the wall with lit bottle shelves above it, <paramref name="length"/> along local X, facing local +Z.</summary>
+        public static void BarBack(MatMesh mm, Vector3 foot, float yaw, float length, float height)
+        {
+            var turn = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 r = turn * Vector3.right, f = turn * Vector3.forward, up = Vector3.up;
+            mm[Mat.WalnutPanel].AddOrientedBox(foot + up * (height * 0.5f), r, up, f, new Vector3(length, height, 0.4f), 0, 1f);
+            mm[Mat.MarbleBlack].AddOrientedBox(foot + up * (height + 0.02f), r, up, f, new Vector3(length + 0.04f, 0.04f, 0.44f), 0, 1f);
+            DecoPieces.BackBar(mm, foot + up * (height + 0.04f) - f * 0.05f, yaw, length, 1.6f, 11);
         }
 
         /// <summary>The elevator core's walls: black marble to 1 m, rose marble above, with the landing doorways left open.</summary>

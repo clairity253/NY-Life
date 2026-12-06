@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using NycGame.City;
 using UnityEngine;
 
 namespace NycGame.EditorTools
@@ -420,6 +422,39 @@ namespace NycGame.EditorTools
                 color[y * s + x] = c;
             }
             return TextureTools.Save(color, s, s, $"{Folder}/sepia_photos.png", TextureTools.Kind.Color, 512, 512);
+        }
+
+        /// <summary>The city from above for the 102nd floor's map table, north up: water, far land, the park, blocks and streets.</summary>
+        public static Texture2D CityMap(CityGrid g)
+        {
+            const int w = 512, h = 768;
+            var area = EmpireTopFloorPlan.MapArea(g);
+            var streets = g.StreetRects().ToList();
+            var water = new Color(0.32f, 0.45f, 0.5f);
+            var land = new Color(0.84f, 0.78f, 0.62f);
+            var park = new Color(0.48f, 0.6f, 0.38f);
+            var block = new Color(0.66f, 0.58f, 0.46f);
+            var street = new Color(0.93f, 0.89f, 0.78f);
+            var px = new Color[w * h];
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                var p = new Vector2(area.xMin + (x + 0.5f) / w * area.width, area.yMin + (y + 0.5f) / h * area.height);
+                Color c;
+                switch (HorizonPlan.At(g, p))
+                {
+                    case HorizonPlan.Surface.Water: c = water; break;
+                    case HorizonPlan.Surface.Park: c = park; break;
+                    case HorizonPlan.Surface.City: c = streets.Any(r => r.Contains(p)) ? street : block; break;
+                    default: c = land; break;
+                }
+                c.a = 0.3f;
+                px[y * w + x] = c;
+            }
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, true) { name = "CityMap" };
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
         }
 
         /// <summary>Brightness of photograph <paramref name="k"/> at (u, v), v up: 0 is the darkest print tone.</summary>

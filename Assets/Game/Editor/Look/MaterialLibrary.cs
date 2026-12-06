@@ -46,6 +46,8 @@ namespace NycGame.EditorTools
         SepiaPhoto,
         // The horizon: rivers and harbour, far land, Central Park
         FarWater, FarLand, FarPark,
+        // Empire State 102nd floor
+        CityMap,
     }
 
     /// <summary>
@@ -259,6 +261,14 @@ namespace NycGame.EditorTools
                 case Mat.MarbleRose: m = Tiled(ProceduralTextures.Marble("marble_rose", ProceduralTextures.RoseStone, ProceduralTextures.RoseVein, 0.85f, 37), 1.5f, 1.5f); break;
                 case Mat.DecoMural: m = AlbedoSmooth(ProceduralTextures.DecoMural(), Color.white, 0.6f); break;
                 case Mat.SepiaPhoto: m = AlbedoSmooth(ProceduralTextures.SepiaPhotos(), Color.white, 0.25f); break;
+                case Mat.CityMap:
+                {
+                    var map = ProceduralTextures.CityMap(WorldBuilder.Layout.CreateGrid());
+                    var saved = TextureTools.Save(map.GetPixels(), map.width, map.height, $"{ProceduralTextures.Folder}/city_map.png", TextureTools.Kind.Color, 1024, 512);
+                    Object.DestroyImmediate(map);
+                    m = AlbedoSmooth(saved, Color.white, 0.7f);
+                    break;
+                }
                 case Mat.Flag:
                     m = AlbedoSmooth(ProceduralTextures.Flag(), Color.white, 0f);
                     m.SetFloat("_Cull", 0f);

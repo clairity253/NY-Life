@@ -6,7 +6,7 @@ using UnityEngine;
 namespace NycGame.World
 {
     /// <summary>
-    /// A coin-operated tower viewer on the 86th-floor deck. Looking through it hands the view to its own camera, which
+    /// A coin-operated tower viewer on the 86th-floor deck, or a telescope on the 102nd floor. Looking through it hands the view to its own camera, which
     /// zooms in and can be panned a little with the mouse, until the player steps away or presses the interact key again.
     /// </summary>
     public class Binoculars : MonoBehaviour, IInteractable
@@ -14,6 +14,7 @@ namespace NycGame.World
         const float LookSensitivity = 0.08f;
 
         [SerializeField] CinemachineCamera view;
+        [SerializeField] string noun = "binoculars";
 
         PlayerController player;
         Quaternion straight;
@@ -21,7 +22,7 @@ namespace NycGame.World
         float looking = -1f;
 
         public bool InUse => looking >= 0f;
-        public string Prompt => InUse ? "Step back from the binoculars" : "Look through the binoculars";
+        public string Prompt => InUse ? $"Step back from the {noun}" : $"Look through the {noun}";
         public bool CanInteract => view != null;
 
         void Awake()
