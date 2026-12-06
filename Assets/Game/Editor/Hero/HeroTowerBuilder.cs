@@ -17,7 +17,7 @@ namespace NycGame.EditorTools
         const string MeshFolder = MaterialLibrary.GeneratedRoot + "/Meshes/Hero";
         const float Y0 = L.SidewalkTop;
         const float LobbyTop = Y0 + L.LobbyHeight;     // 8.15
-        const float BackWallZ = 307.7f;                // lobby back wall / penthouse core front plane
+        public const float BackWallZ = 307.7f;                // lobby back wall / penthouse core front plane
         const float WallThick = 0.35f;                 // landing doors slide inside this thickness
         const float LandingDoorZ = BackWallZ + 0.15f;
         const float CoreBackZ = 311.3f;

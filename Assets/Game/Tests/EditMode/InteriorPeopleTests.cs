@@ -56,5 +56,14 @@ namespace NycGame.Tests
             solids.AddRange(EmpireTopFloorPlan.Exhibits(g).Select(e => Box(e.Footprint, y, e.height)));
             CrowdAsserts.Clear(plan, L.TopRoom(g), solids, EmpireTopFloorPlan.KeepClear(g), "102nd floor");
         }
+
+        [Test]
+        public void Meridian_EightPeople_OffTheAisleAndClearOfTheFurniture()
+        {
+            var plan = MeridianLobbyPeople.People();
+            Assert.AreEqual(8, plan.Count);
+            float y = HeroLayout.SidewalkTop;
+            CrowdAsserts.Clear(plan, MeridianLobbyPeople.Room, MeridianLobbyPeople.Obstacles().Select(r => Box(r, y, 2f)).ToList(), MeridianLobbyPeople.KeepClear(), "Meridian lobby");
+        }
     }
 }

@@ -96,6 +96,7 @@ namespace NycGame.EditorTools
             HorizonBuilder.Build(layout.CreateGrid(), layout.seed, world);
             var empire = EmpireStateBuilder.Build(layout.CreateGrid(), layout.sidewalkWidth, world);
             HeroTowerBuilder.Build(world);
+            var meridianPeople = CrowdSpawner.Spawn(MeridianLobbyPeople.People(), world, "MeridianLobbyPeople", 1929);
             var network = NycGame.Life.RoadNetwork.Build(layout.CreateGrid(), layout.sidewalkWidth);
             var furniture = StreetFurnitureBuilder.Build(network, world, layout.seed);
             DayCycleBuilder.Build(world, sun, volume, cityProbes, RenderSettings.skybox);
@@ -114,7 +115,7 @@ namespace NycGame.EditorTools
 
             var streamer = new GameObject("ShopInteriorStreamer").AddComponent<ShopInteriorStreamer>();
             streamer.player = player.transform;
-            streamer.interiors = shopInteriors.ToArray();
+            streamer.interiors = shopInteriors.Append(meridianPeople.gameObject).ToArray();
             EmpireStateBuilder.AddStreamer(empire, layout.CreateGrid(), player.transform);
 
             var look = camera.AddComponent<QualityLook>();
