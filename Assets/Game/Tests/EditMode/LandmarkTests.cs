@@ -57,10 +57,6 @@ namespace NycGame.Tests
             var at = LandmarkBuilder.BlockOf(esb, g);
             Assert.AreEqual(LandmarkBuilder.EmpireStateBlock(g), at);
             Assert.IsTrue(g.Contains(at.x, at.y), "the layout's south rows reach the Empire State block");
-            var blockers = LandmarkBuilder.EmpireStateBlockers(esb);
-            Assert.AreEqual(2, blockers.Length);
-            Assert.AreEqual(0f, blockers[0].min.y, 1e-4f);
-            Assert.AreEqual(esb.footprint.x, blockers[0].size.x, 1e-4f);
         }
 
         [Test]

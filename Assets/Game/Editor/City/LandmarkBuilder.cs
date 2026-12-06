@@ -16,8 +16,8 @@ namespace NycGame.EditorTools
     }
 
     /// <summary>
-    /// The famous towers around the playable grid (the Empire State Building stands in its own playable block):
-    /// placements in the skyline ring blocks (plus One World
+    /// The famous towers around the playable grid (the Empire State Building stands in its own playable block, and its
+    /// silhouettes are public for its own level-of-detail object): placements in the skyline ring blocks (plus One World
     /// Trade far to the south) and medium-detail silhouettes at near-real heights. Heights are absolute
     /// world Y; every tower stands on the sidewalk top.
     /// </summary>
@@ -35,7 +35,7 @@ namespace NycGame.EditorTools
             var heroCenter = grid.BlockRect(hero.x, hero.y).center;
             var list = new List<LandmarkPlacement>
             {
-                InBlock(grid, Landmark.EmpireState, EmpireStateBlock(grid).x, EmpireStateBlock(grid).y, new Vector2(129f, 57f) * 0.8f, 381f, 443f),
+                InBlock(grid, Landmark.EmpireState, EmpireStateBlock(grid).x, EmpireStateBlock(grid).y, new Vector2(EmpireLayout.Width, EmpireLayout.Depth), EmpireLayout.Roof, EmpireLayout.Tip),
                 InBlock(grid, Landmark.Chrysler, grid.BlocksX + 1, hero.y, new Vector2(60f, 60f), 280f, 319f),
                 InBlock(grid, Landmark.PencilA, hero.x, grid.BlocksZ + 2, new Vector2(26f, 23f), 205f, 205f),
                 InBlock(grid, Landmark.PencilB, hero.x - 1, grid.BlocksZ + 1, new Vector2(25f, 19f), 192f, 192f),
@@ -84,20 +84,9 @@ namespace NycGame.EditorTools
             var block = grid.BlockRect(b.x, b.y);
             var inner = new Rect(block.xMin + SidewalkInset, block.yMin + SidewalkInset,
                 block.width - 2f * SidewalkInset, block.height - 2f * SidewalkInset);
-            if (r.xMin < inner.xMin || r.xMax > inner.xMax || r.yMin < inner.yMin || r.yMax > inner.yMax)
+            const float tolerance = 0.01f;
+            if (r.xMin < inner.xMin - tolerance || r.xMax > inner.xMax + tolerance || r.yMin < inner.yMin - tolerance || r.yMax > inner.yMax + tolerance)
                 Debug.LogError($"Landmark {p.kind} footprint does not fit inside ring block {b}");
-        }
-
-        /// <summary>Solid volumes of the Empire State Building's base and lowest tier, so it can't be walked or seen through.</summary>
-        public static Bounds[] EmpireStateBlockers(LandmarkPlacement p)
-        {
-            var c = new Vector3(p.center.x, 0f, p.center.y);
-            float w = p.footprint.x, d = p.footprint.y;
-            return new[]
-            {
-                new Bounds(c + Vector3.up * 12.5f, new Vector3(w, 25f, d)),
-                new Bounds(c + Vector3.up * 55f, new Vector3(w * 0.82f + 1.6f, 60f, d * 0.92f + 1.6f)),
-            };
         }
 
         // ---------- meshes ----------
@@ -107,7 +96,7 @@ namespace NycGame.EditorTools
             var c = new Vector3(p.center.x, 0f, p.center.y);
             switch (p.kind)
             {
-                case Landmark.EmpireState: EmpireState(mm, c, p); break;
+                case Landmark.EmpireState: EmpireTiers(mm, c, true); EmpireCrown(mm, c); break;
                 case Landmark.Chrysler: Chrysler(mm, c, p); break;
                 case Landmark.PencilA: Pencil(mm, c, p, Mat.FarGlass); break;
                 case Landmark.PencilB: Pencil(mm, c, p, Mat.FarStone); break;
@@ -117,41 +106,44 @@ namespace NycGame.EditorTools
         }
 
         /// <summary>
-        /// Limestone setback tower with proud piers, mooring mast and antenna. At night it is lit like the real
-        /// one: office windows below, floodlit piers from the 72nd-floor setback up, softly washed crown tiers,
-        /// one slim ring at the 86th-floor observatory, the mast brightest, and a red beacon on the antenna.
+        /// The Empire State's tiers as masses (the base and the five setbacks of <see cref="EmpireLayout"/>), with proud
+        /// piers on the setbacks when <paramref name="piers"/> is set: floodlit ones from the 72nd floor up.
         /// </summary>
-        static void EmpireState(MatMesh mm, Vector3 c, LandmarkPlacement p)
+        public static void EmpireTiers(MatMesh mm, Vector3 c, bool piers)
         {
-            float w = p.footprint.x, d = p.footprint.y;
-            mm.Mass(Mat.FarStone, Mat.Roof, Centered(c, w, d), HeroLayout.SidewalkTop, 25f, 1f, 4f);
-
-            (float fx, float fz, float top, Mat piers)[] shaft = { (0.82f, 0.92f, 85f, Mat.Limestone), (0.56f, 0.79f, 260f, Mat.Limestone), (0.41f, 0.66f, 320f, Mat.LimestoneWash) };
-            float y0 = 25f;
-            foreach (var t in shaft)
+            var tiers = EmpireLayout.Tiers();
+            for (int i = 0; i < tiers.Length; i++)
             {
-                float tw = w * t.fx, td = d * t.fz;
-                mm.Mass(Mat.FarStone, Mat.Roof, Centered(c, tw, td), y0, t.top, 1f, 4f);
-                Piers(mm, t.piers, c, tw, td, y0, t.top - 0.6f);
-                y0 = t.top;
+                var t = tiers[i];
+                mm.Mass(Mat.FarStone, Mat.Roof, Centered(c, t.width, t.depth), t.y0, t.y1, 1f, 4f);
+                if (piers && i > 0) Piers(mm, EmpireLayout.Floodlit(t) ? Mat.LimestoneWash : Mat.Limestone, c, t.width, t.depth, t.y0, t.y1 - 0.6f);
             }
-            mm.Mass(Mat.LimestoneWash, Mat.Roof, Centered(c, w * 0.41f + 2f, d * 0.66f + 2f), 318.8f, 320.2f, 1f, 4f);
+        }
 
-            (float fx, float fz, float top)[] crown = { (0.29f, 0.53f, 340f), (0.233f, 0.42f, 360f), (0.175f, 0.33f, p.roof) };
-            foreach (var t in crown)
+        /// <summary>
+        /// Lit like the real one: one slim ring at the 86th-floor observatory, softly washed crown tiers with floodlit
+        /// piers, the mast brightest, and a red beacon on the antenna. Shared by every level of detail.
+        /// </summary>
+        public static void EmpireCrown(MatMesh mm, Vector3 c)
+        {
+            var tiers = EmpireLayout.Tiers();
+            var deck = tiers[tiers.Length - 1];
+            mm.Mass(Mat.LimestoneWash, Mat.Roof, Centered(c, deck.width + 2f, deck.depth + 2f), EmpireLayout.DeckY - 1.2f, EmpireLayout.DeckY + 0.2f, 1f, 4f);
+            float y0 = EmpireLayout.DeckY;
+            foreach (var t in EmpireLayout.Crown)
             {
-                float tw = w * t.fx, td = d * t.fz;
+                float tw = EmpireLayout.Width * t.w, td = EmpireLayout.Depth * t.d;
                 mm.Mass(Mat.LimestoneFlood, Mat.Roof, Centered(c, tw, td), y0, t.top, 2f, 4f);
                 Piers(mm, Mat.LimestoneWash, c, tw, td, y0, t.top - 0.6f);
                 y0 = t.top;
             }
 
-            float mastTop = p.roof + 39f;
-            mm[Mat.LimestoneWash].AddCylinder(new Vector3(c.x, p.roof, c.z), 6f, 24f, 16, 0, 2f);
-            mm[Mat.LimestoneFlood].AddCylinder(new Vector3(c.x, p.roof + 24f, c.z), 4.8f, 7f, 16, 0, 2f);
-            mm[Mat.LimestoneWash].AddCylinder(new Vector3(c.x, p.roof + 31f, c.z), 3.6f, 6f, 16, 0, 2f, mastTop - (p.roof + 37f));
-            mm[Mat.Steel].AddCylinder(new Vector3(c.x, mastTop - 2f, c.z), 0.9f, p.tip - BeaconSize - (mastTop - 2f), 8, 0, 1f);
-            Beacon(mm, new Vector3(c.x, p.tip - BeaconSize * 0.5f, c.z), 0.37f);
+            float roof = EmpireLayout.Roof, mastTop = roof + 39f;
+            mm[Mat.LimestoneWash].AddCylinder(new Vector3(c.x, roof, c.z), 6f, 24f, 16, 0, 2f);
+            mm[Mat.LimestoneFlood].AddCylinder(new Vector3(c.x, roof + 24f, c.z), 4.8f, 7f, 16, 0, 2f);
+            mm[Mat.LimestoneWash].AddCylinder(new Vector3(c.x, roof + 31f, c.z), 3.6f, 6f, 16, 0, 2f, mastTop - (roof + 37f));
+            mm[Mat.Steel].AddCylinder(new Vector3(c.x, mastTop - 2f, c.z), 0.9f, EmpireLayout.Tip - BeaconSize - (mastTop - 2f), 8, 0, 1f);
+            Beacon(mm, new Vector3(c.x, EmpireLayout.Tip - BeaconSize * 0.5f, c.z), 0.37f);
         }
 
         const float BeaconSize = 0.8f;
