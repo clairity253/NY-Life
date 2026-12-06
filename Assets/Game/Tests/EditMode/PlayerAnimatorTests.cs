@@ -157,16 +157,19 @@ namespace NycGame.Tests
         [Test]
         public void TheRunSavedToDisk_StaysOnTheSpot_AfterTwoRebuildsInARow()
         {
-            const string run = "Assets/Game/Generated/Player/Anim/Player_Run.anim", copy = "Assets/__RunOnDisk/Player_Run.anim";
+            const string temp = "Assets/Game/Generated/_TestTemp", run = temp + "/Run.anim", copy = temp + "/RunOnDisk.anim", controller = temp + "/Run.controller";
+            var source = NycGame.EditorTools.CharacterImport.FindClip(NycGame.EditorTools.CharacterImport.AnimationFbx("m_run_neutral_01"));
             try
             {
                 for (int build = 1; build <= 2; build++)
                 {
-                    NycGame.EditorTools.SuitedManBuilder.BuildPrefab();
+                    // As in a player rebuild: the copy replaces the last build's clip, then a new controller replaces the one playing it.
+                    var made = NycGame.EditorTools.PlayerRigBuilder.CopyClip(source, run, true, inPlace: true);
+                    UnityEditor.AssetDatabase.DeleteAsset(controller);
+                    UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPathWithClip(controller, made);
                     UnityEditor.AssetDatabase.SaveAssets();
-                    // The rebuilt clip is still in memory, so read a fresh import of the file instead.
-                    UnityEditor.AssetDatabase.DeleteAsset("Assets/__RunOnDisk");
-                    UnityEditor.AssetDatabase.CreateFolder("Assets", "__RunOnDisk");
+                    // The copy is still in memory, so read a fresh import of the file instead.
+                    UnityEditor.AssetDatabase.DeleteAsset(copy);
                     System.IO.File.Copy(run, copy);
                     UnityEditor.AssetDatabase.ImportAsset(copy, UnityEditor.ImportAssetOptions.ForceUpdate);
                     var clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AnimationClip>(copy);
@@ -181,13 +184,7 @@ namespace NycGame.Tests
                     Assert.AreEqual(2, checkedCurves, "the run has its root position curves");
                 }
             }
-            finally
-            {
-                UnityEditor.AssetDatabase.DeleteAsset("Assets/__RunOnDisk");
-                // The test runner undoes a test's recorded edits afterwards, which would strip the rebuilt controllers'
-                // parameters and states in memory while the files keep them.
-                UnityEditor.Undo.ClearAll();
-            }
+            finally { UnityEditor.AssetDatabase.DeleteAsset(temp); }
         }
 
         /// <summary>Degrees the posed body (across the hips) faces away from the character's forward.</summary>
