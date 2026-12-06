@@ -67,7 +67,7 @@ namespace NycGame.EditorTools
                 {
                     case EmpireTopFloorPlan.ExhibitKind.Telescope:
                         EmpireTopPieces.Telescope(decor, e.foot, e.yaw);
-                        EmpireDeckBuilder.Viewer(telescopes, $"Telescope_{n++}", e.foot, e.yaw, "telescope");
+                        EmpireDeckBuilder.Viewer(telescopes, $"Telescope_{n++}", e.foot, e.yaw, "telescope", EmpireTopPieces.TelescopeReach);
                         continue;
                     case EmpireTopFloorPlan.ExhibitKind.MastCase: EmpireTopPieces.ModelCase(decor, e.foot); EmpireTopPieces.MastModel(decor, e.foot); break;
                     case EmpireTopFloorPlan.ExhibitKind.MapTable: EmpireTopPieces.MapTable(decor, e.foot, EmpireTopFloorPlan.MapPin(grid)); break;

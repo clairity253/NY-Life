@@ -71,6 +71,9 @@ namespace NycGame.EditorTools
             mm[Mat.Brass].AddOrientedBox(head + Vector3.up * 0.16f, r, Vector3.up, f, new Vector3(0.12f, 0.05f, 0.1f), 0, 1f);
         }
 
+        /// <summary>How far ahead of its view the telescope's tube and lens reach, so the view's near clip passes them.</summary>
+        public const float TelescopeReach = 0.7f;
+
         /// <summary>A brass telescope on a walnut tripod looking along local +Z, its eyepiece at <see cref="EyeHeight"/>.</summary>
         public static void Telescope(MatMesh mm, Vector3 foot, float yaw)
         {

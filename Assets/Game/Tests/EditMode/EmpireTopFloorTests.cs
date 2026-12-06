@@ -199,6 +199,35 @@ namespace NycGame.Tests
         }
 
         [Test]
+        public void ATelescope_SeesPastItsOwnTubeAndLens()
+        {
+            var mm = new MatMesh();
+            var foot = new Vector3(0f, 381f, 0f);
+            EmpireTopPieces.Telescope(mm, foot, 0f);
+            var parent = new GameObject("Telescopes");
+            try
+            {
+                EmpireDeckBuilder.Viewer(parent.transform, "T", foot, 0f, "telescope", EmpireTopPieces.TelescopeReach);
+                var view = parent.transform.Find("T/View");
+                var lens = new UnityEditor.SerializedObject(view.GetComponents<Component>().First(c => c.GetType().Name == "CinemachineCamera"));
+                float near = lens.FindProperty("Lens.NearClipPlane").floatValue;
+                float tanV = Mathf.Tan(NycGame.World.BinocularMath.WideFov * 0.5f * Mathf.Deg2Rad), tanH = tanV * 16f / 9f;
+                foreach (var mat in new[] { Mat.Brass, Mat.Black, Mat.WalnutPanel })
+                {
+                    var mesh = mm[mat].Build("t");
+                    foreach (var v in mesh.vertices)
+                    {
+                        var p = view.InverseTransformPoint(v);
+                        bool inView = p.z > 0f && Mathf.Abs(p.x) < p.z * tanH && Mathf.Abs(p.y) < p.z * tanV;
+                        Assert.IsFalse(inView && p.z > near, $"{mat} vertex {p} shows in the telescope's view");
+                    }
+                    Object.DestroyImmediate(mesh);
+                }
+            }
+            finally { Object.DestroyImmediate(parent); }
+        }
+
+        [Test]
         public void TheMuseumPieces_AreBuilt()
         {
             var mm = new MatMesh();
