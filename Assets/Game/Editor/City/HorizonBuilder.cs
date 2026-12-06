@@ -11,9 +11,11 @@ namespace NycGame.EditorTools
     /// </summary>
     public static class HorizonBuilder
     {
+        public const string RootName = "Horizon";
+
         public static void Build(CityGrid grid, int seed, Transform root)
         {
-            var parent = new GameObject("Horizon").transform;
+            var parent = new GameObject(RootName).transform;
             parent.SetParent(root, false);
             parent.gameObject.isStatic = true;
 

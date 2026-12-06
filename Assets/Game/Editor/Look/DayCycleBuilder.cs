@@ -242,7 +242,10 @@ namespace NycGame.EditorTools
             return mesh;
         }
 
-        /// <summary>Distance from the origin to the far corner of the farthest building with windows.</summary>
+        /// <summary>
+        /// Distance from the origin to the far corner of the farthest building with windows. The horizon doesn't count:
+        /// it lights as the ripple finishes, so the ripple keeps its pace through the city.
+        /// </summary>
         static float RippleRadius(Vector3 origin, Material[] facadeEmitters)
         {
             var lit = new HashSet<Material>(facadeEmitters) { MaterialLibrary.Get(Mat.FarFacade), MaterialLibrary.Get(Mat.InteriorWindow) };
@@ -252,6 +255,7 @@ namespace NycGame.EditorTools
                 bool any = false;
                 foreach (var mat in r.sharedMaterials) if (mat != null && lit.Contains(mat)) { any = true; break; }
                 if (!any) continue;
+                if (r.transform.parent != null && r.transform.parent.name == HorizonBuilder.RootName) continue;
                 var b = r.bounds;
                 float dx = Mathf.Max(Mathf.Abs(b.min.x - origin.x), Mathf.Abs(b.max.x - origin.x));
                 float dz = Mathf.Max(Mathf.Abs(b.min.z - origin.z), Mathf.Abs(b.max.z - origin.z));
