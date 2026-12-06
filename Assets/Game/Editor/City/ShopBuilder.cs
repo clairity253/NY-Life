@@ -62,11 +62,16 @@ namespace NycGame.EditorTools
             /// <summary>Yaw that turns a piece's local +Z towards <paramref name="dir"/>.</summary>
             public float Yaw(Vector3 dir) => Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
 
+            /// <summary>Floor footprints (u, w) customers keep clear of: every solid box plus pieces without one.</summary>
+            public readonly System.Collections.Generic.List<Rect> avoid = new System.Collections.Generic.List<Rect>();
+            public void Avoid(float u0, float u1, float w0, float w1) => avoid.Add(Rect.MinMaxRect(Mathf.Min(u0, u1), Mathf.Min(w0, w1), Mathf.Max(u0, u1), Mathf.Max(w0, w1)));
+
             public void Box(Mat mat, float u0, float u1, float y0, float y1, float w0, float w1, bool solid = false, float uv = 1f)
             {
                 var c = L((u0 + u1) * 0.5f, (y0 + y1) * 0.5f, (w0 + w1) * 0.5f);
                 var size = Size(u1 - u0, y1 - y0, w1 - w0);
                 mm.Box(mat, c, size, uv);
+                if (solid) Avoid(u0, u1, w0, w1);
                 if (!solid) return;
                 var box = shell.gameObject.AddComponent<BoxCollider>();
                 box.center = c;
@@ -151,6 +156,7 @@ namespace NycGame.EditorTools
                 clerk.AddComponent<ShopClerk>();
             }
             AddGiftCounter(site.type, center, x, interior.transform, hw, depth);
+            AddCustomers(site, x, interior.transform, hw, depth, center);
 
             var zoneGo = new GameObject("Zone");
             zoneGo.transform.SetParent(shell.transform, false);
@@ -208,6 +214,29 @@ namespace NycGame.EditorTools
             var gc = counter.AddComponent<NycGame.Story.GiftCounter>();
             gc.gift = gift;
             gc.item = item.transform;
+        }
+
+        /// <summary>One or two customers standing clear of the furniture and the gift pickup.</summary>
+        static void AddCustomers(ShopSite site, Ctx x, Transform interior, float hw, float depth, Vector3 center)
+        {
+            var spots = ShopCrowd.Spots(site.type, hw, depth, x.avoid, site.buildingId);
+            if (spots.Count == 0) return;
+            float y = x.origin.y;
+            Vector3 World(Vector2 s) => center + x.L(s.x, 0f, s.y);
+            var plan = new CrowdPlan();
+            if (ShopCrowd.Pair(site.type) && spots.Count == 2)
+            {
+                Vector3 a = World(spots[0]), b = World(spots[1]), mid = (a + b) * 0.5f;
+                plan.Group(mid.x, y, mid.z, 2, Vector3.Distance(a, b) * 0.5f, x.Yaw(a - mid));
+            }
+            else
+                foreach (var s in spots)
+                {
+                    var p = World(s);
+                    var d = ShopCrowd.Facing(s, x.avoid);
+                    plan.Single(p.x, y, p.z, x.Yaw(x.r * d.x - x.n * d.y));
+                }
+            CrowdSpawner.Spawn(plan, interior, "Customers", site.buildingId);
         }
 
         // ---------- shell ----------
@@ -420,6 +449,7 @@ namespace NycGame.EditorTools
             x.Box(Mat.WarmLight, -0.34f, 0.34f, 0.95f, 1.3f, depth - 2.13f, depth - 2.12f);
             x.Cylinder(Mat.Brass, 0f, 1.85f, ow, 0.16f, ceiling - 1.85f, 10);
             x.Box(Mat.WaterTowerWood, 1.25f, 1.65f, 0f, 0.6f, depth - 1.0f, depth - 0.2f);
+            x.Avoid(1.25f, 1.65f, depth - 1f, depth - 0.2f);
 
             for (float w = 2.6f; w < depth - 2.6f; w += 2.3f) Bistro(x, Mathf.Min(hw - 1.3f, 2.9f), w, Mat.MarbleWhite);
             x.Board(Mat.Chalkboard, 1.4f, Mathf.Min(hw - 0.4f, 3.4f), 1.6f, 2.4f, depth - 0.06f);
@@ -444,6 +474,7 @@ namespace NycGame.EditorTools
                 float u = Mathf.Lerp(uFoot, uTop, y / yTop);
                 x.Box(Mat.Brass, u - 0.015f, u + 0.015f, y, y + 0.03f, wl - 0.22f, wl + 0.22f);
             }
+            x.Avoid(hw - 1.25f, hw, wl - 0.3f, wl + 0.3f);
 
             // Marble display table of jars.
             float tu = Mathf.Min(1.2f, hw - 2.6f);
@@ -476,6 +507,7 @@ namespace NycGame.EditorTools
             x.Box(Mat.WalnutPanel, hw - 0.42f, hw - 0.04f, 1.05f, 1.1f, 1.6f, depth - 1.4f);
             x.Box(Mat.Brass, hw - 0.5f, hw - 0.46f, 0.22f, 0.26f, 1.6f, depth - 1.4f);
             for (float w = 1.8f; w < depth - 1.4f; w += 1.4f) x.Box(Mat.Brass, hw - 0.3f, hw - 0.04f, 0.9f, 1.05f, w - 0.02f, w + 0.02f);
+            x.Avoid(hw - 0.5f, hw, 1.6f, depth - 1.4f);
             for (float w = 3.0f; w < depth - 2.4f; w += 2.2f) Bistro(x, Mathf.Min(1.4f, hw - 2.4f), w, Mat.MarbleWhite);
             x.Board(Mat.Chalkboard, -1.0f, 1.0f, 1.6f, 2.5f, depth - 0.06f);
         }
@@ -510,6 +542,8 @@ namespace NycGame.EditorTools
             x.Box(Mat.MarbleWhite, tu - 0.55f, tu + 0.55f, 0.86f, 0.9f, 3.35f, 4.85f);
             x.Box(Mat.PaintBlush, tu - 0.3f, tu + 0.2f, 0.9f, 0.91f, 3.6f, 4.1f);
             Bouquet(x, tu + 0.25f, 0.9f, 4.4f, 1);
+            x.Avoid(-hw + 0.25f, -hw + 0.95f, depth - 0.95f, depth - 0.25f);
+            x.Avoid(hw - 0.95f, hw - 0.25f, depth - 0.95f, depth - 0.25f);
             DecoPieces.Topiary(x.mm, x.L(-hw + 0.6f, 0f, depth - 0.6f));
             DecoPieces.Topiary(x.mm, x.L(hw - 0.6f, 0f, depth - 0.6f));
         }
@@ -607,10 +641,12 @@ namespace NycGame.EditorTools
                 x.Disc(Mat.Brass, cu + 0.8f, 0f, w, 0.18f, 0.02f, 10);
                 x.Disc(Mat.VelvetWine, cu + 0.8f, 0.72f, w, 0.2f, 0.07f, 12);
             }
+            x.Avoid(cu + 0.55f, cu + 1.05f, w0, w1);
             // Wine velvet booths with lacquer tables and lanterns along the right wall.
             float bu0 = hw - 1.45f;
             for (float b = 2.0f; b + 2.0f < depth - 0.6f; b += 2.4f)
             {
+                x.Avoid(bu0, hw, b, b + 2f);
                 foreach (var (s0, back) in new[] { (b, b), (b + 1.5f, b + 1.88f) })
                 {
                     x.Box(Mat.VelvetWine, bu0, hw - 0.04f, 0f, 0.46f, s0, s0 + 0.5f, solid: true);
@@ -628,6 +664,7 @@ namespace NycGame.EditorTools
         /// <summary>Marble bistro table on a brass pedestal with a bentwood chair either side (along w).</summary>
         static void Bistro(Ctx x, float u, float w, Mat top)
         {
+            x.Avoid(u - 0.45f, u + 0.45f, w - 0.85f, w + 0.85f);
             x.Disc(Mat.Brass, u, 0f, w, 0.22f, 0.02f, 10);
             x.Cylinder(Mat.Brass, u, 0f, w, 0.035f, 0.74f, 6);
             x.Disc(top, u, 0.74f, w, 0.36f, 0.035f, 14);
@@ -794,6 +831,7 @@ namespace NycGame.EditorTools
 
         static void Rack(Ctx x, float u, float w0, float w1)
         {
+            x.Avoid(u - 0.3f, u + 0.3f, w0, w1);
             foreach (float w in new[] { w0, w1 }) x.Box(Mat.Brass, u - 0.02f, u + 0.02f, 0f, 1.5f, w - 0.02f, w + 0.02f, solid: true);
             x.Box(Mat.Brass, u - 0.02f, u + 0.02f, 1.48f, 1.52f, w0, w1);
             int i = 0;
