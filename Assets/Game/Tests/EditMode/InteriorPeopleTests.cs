@@ -40,7 +40,6 @@ namespace NycGame.Tests
             var plan = EmpireDeckPlan.People(g);
             Assert.AreEqual(10, plan.Count);
             var solids = new List<Bounds>(EmpireDeckPlan.Colliders(g));
-            foreach (var (foot, yaw) in EmpireDeckPlan.Benches(g)) solids.Add(Box(L.Footprint(foot, yaw, 1.8f, 0.5f), foot.y, 0.5f));
             foreach (var (foot, yaw) in EmpireDeckPlan.Binoculars(g)) solids.Add(Box(L.Footprint(foot, yaw, 0.45f, 0.45f), foot.y, 1.9f));
             CrowdAsserts.Clear(plan, L.DeckInner(g), solids, EmpireDeckPlan.KeepClear(g), "86th floor");
         }

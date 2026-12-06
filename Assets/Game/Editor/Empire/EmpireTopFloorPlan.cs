@@ -162,14 +162,23 @@ namespace NycGame.EditorTools
             float y = L.TopFloorY;
             return new CrowdPlan()
                 .Group(c.x - 1.2f, y, c.y + 1.6f, 2, 0.5f, 90f)
-                .Single(c.x + 3.6f, y, room.yMax - 1.6f, 0f)
+                .Single(c.x + 3.6f, y, room.yMax - 1.85f, 0f)
                 .Group(c.x + 4.5f, y, c.y - 6.3f, 3, 0.65f);
         }
 
-        /// <summary>The sky car's landing, the floor behind each telescope and in front of each plaque.</summary>
+        /// <summary>The 1.5 m walkway along the glass, the sky car's landing, the floor behind each telescope and in front of each plaque.</summary>
         public static Rect[] KeepClear(CityGrid g)
         {
-            var list = new List<Rect> { L.Landing(L.Sky(g)[1]) };
+            var room = L.TopRoom(g);
+            const float walk = 1.5f;
+            var list = new List<Rect>
+            {
+                Rect.MinMaxRect(room.xMin, room.yMax - walk, room.xMax, room.yMax),
+                Rect.MinMaxRect(room.xMin, room.yMin, room.xMax, room.yMin + walk),
+                Rect.MinMaxRect(room.xMin, room.yMin, room.xMin + walk, room.yMax),
+                Rect.MinMaxRect(room.xMax - walk, room.yMin, room.xMax, room.yMax),
+                L.Landing(L.Sky(g)[1]),
+            };
             foreach (var e in Exhibits(g))
             {
                 if (e.kind == ExhibitKind.Telescope) list.Add(L.ViewerSpot(e.foot, e.yaw));
