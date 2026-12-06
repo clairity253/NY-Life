@@ -230,6 +230,13 @@ namespace NycGame.EditorTools
             return new Rect(foot.x - w * 0.5f, foot.z - d * 0.5f, w, d);
         }
 
+        /// <summary>The 2.4 x 2 m of floor outside a car's doorway that must stay clear.</summary>
+        public static Rect Landing(Stop s) => Footprint(s.Doorway + s.DoorNormal * 1f, s.doorYaw, 2.4f, 2f);
+
+        /// <summary>Where someone stands to use a viewer (binoculars or telescope) at <paramref name="foot"/> looking along <paramref name="yaw"/>.</summary>
+        public static Rect ViewerSpot(Vector3 foot, float yaw) =>
+            Footprint(foot - Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 0.45f, yaw, 1f, 1f);
+
         public static Bounds Box(float x0, float y0, float z0, float x1, float y1, float z1)
         {
             var b = new Bounds();

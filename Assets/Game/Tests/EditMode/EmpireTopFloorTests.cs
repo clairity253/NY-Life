@@ -3,6 +3,7 @@ using NUnit.Framework;
 using NycGame.City;
 using NycGame.EditorTools;
 using UnityEngine;
+using static NycGame.EditorTools.EmpireTopFloorPlan;
 
 namespace NycGame.Tests
 {
@@ -107,6 +108,81 @@ namespace NycGame.Tests
             var shell = new MatMesh();
             EmpireTopFloorExterior.Build(shell, g);
             Assert.Greater(shell.VertexCount, plain.VertexCount, "the close-up shell has its windows and mullions");
+        }
+
+        static Rect[] Footprints(CityGrid g, bool withTelescopes)
+        {
+            var list = EmpireTopFloorPlan.Items(g).Where(i => i.Solid).Select(i => i.Footprint).ToList();
+            list.AddRange(EmpireTopFloorPlan.Exhibits(g).Where(e => withTelescopes || e.kind != ExhibitKind.Telescope).Select(e => e.Footprint));
+            return list.ToArray();
+        }
+
+        [Test]
+        public void Furniture_KeepsTheWalkwayAlongTheGlass_TelescopesExcepted()
+        {
+            var g = Grid();
+            var inside = EmpireTopLayout.Shrink(EmpireTopLayout.TopRoom(g), 1.5f);
+            foreach (var f in Footprints(g, false))
+                Assert.IsTrue(inside.Contains(f.min) && inside.Contains(f.max), $"{f} stands in the walkway");
+            var room = EmpireTopLayout.TopRoom(g);
+            foreach (var t in EmpireTopFloorPlan.Exhibits(g).Where(e => e.kind == ExhibitKind.Telescope))
+            {
+                var p = new Vector2(t.foot.x, t.foot.z);
+                float toGlass = Mathf.Min(p.x - room.xMin, room.xMax - p.x, p.y - room.yMin, room.yMax - p.y);
+                Assert.That(toGlass, Is.InRange(0.5f, 1f), "telescopes stand at the glass");
+            }
+        }
+
+        [Test]
+        public void Furniture_LeavesTheCore_TheSkyDoor_AndEachOther_Clear()
+        {
+            var g = Grid();
+            var feet = Footprints(g, true);
+            var core = EmpireTopLayout.TopCore(g);
+            var door = EmpireTopLayout.Landing(EmpireTopLayout.Sky(g)[1]);
+            Assert.GreaterOrEqual(door.width, 2f);
+            Assert.GreaterOrEqual(door.height, 2f);
+            for (int i = 0; i < feet.Length; i++)
+            {
+                Assert.IsFalse(feet[i].Overlaps(core), $"{feet[i]} is in the core");
+                Assert.IsFalse(feet[i].Overlaps(door), $"{feet[i]} blocks the sky car door");
+                for (int j = i + 1; j < feet.Length; j++) Assert.IsFalse(feet[i].Overlaps(feet[j]), $"{feet[i]} overlaps {feet[j]}");
+            }
+        }
+
+        [Test]
+        public void YouCanStillWalkRoundTheCore_PastTheFurniture()
+        {
+            var g = Grid();
+            var feet = Footprints(g, true);
+            var room = EmpireTopLayout.TopRoom(g);
+            var core = EmpireTopLayout.TopCore(g);
+            foreach (var p in new[]
+            {
+                new Vector2(core.center.x, (core.yMin + room.yMin) * 0.5f), new Vector2(core.center.x, (core.yMax + room.yMax) * 0.5f),
+                new Vector2((core.xMin + room.xMin) * 0.5f, core.center.y), new Vector2((core.xMax + room.xMax) * 0.5f, core.center.y),
+            })
+                Assert.IsFalse(feet.Any(f => f.Contains(p)), p.ToString());
+        }
+
+        [Test]
+        public void TheMuseum_HasThreePlaques_ATelescopePerView_AndAMapOfTheCity()
+        {
+            var g = Grid();
+            var ex = EmpireTopFloorPlan.Exhibits(g);
+            Assert.AreEqual(3, ex.Count(e => e.kind == ExhibitKind.Plaque));
+            Assert.AreEqual(3, ex.Count(e => e.kind == ExhibitKind.Telescope));
+            Assert.AreEqual(1, ex.Count(e => e.kind == ExhibitKind.MastCase));
+            Assert.AreEqual(1, ex.Count(e => e.kind == ExhibitKind.MapTable));
+            foreach (var e in ex.Where(e => e.kind == ExhibitKind.Plaque))
+                Assert.IsFalse(string.IsNullOrEmpty(EmpireTopFloorPlan.Plaques[e.text].body));
+            var map = EmpireTopFloorPlan.MapArea(g);
+            Assert.AreEqual(EmpireTopFloorPlan.MapAspect, map.width / map.height, 1e-3f);
+            var city = HorizonPlan.CityRect(g);
+            Assert.IsTrue(map.Contains(city.min) && map.Contains(city.max), "the whole city is on the map");
+            var pin = EmpireTopFloorPlan.MapPin(g);
+            Assert.That(pin.x, Is.InRange(0f, 1f));
+            Assert.That(pin.y, Is.InRange(0f, 1f));
         }
     }
 }
