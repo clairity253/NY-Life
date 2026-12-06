@@ -421,6 +421,7 @@ namespace NycGame.EditorTools
             cam.fieldOfView = 60f;
             camGo.AddComponent<AudioListener>();
             camGo.AddComponent<CinemachineBrain>();
+            camGo.AddComponent<AltitudeLook>();
             var data = camGo.AddComponent<UniversalAdditionalCameraData>();
             data.renderPostProcessing = true;
             data.antialiasing = AntialiasingMode.FastApproximateAntialiasing;

@@ -97,6 +97,7 @@ namespace NycGame.Look
         static readonly int StarLevelId = Shader.PropertyToID("_NycStarLevel");
 
         float day, appliedDay = -1f;
+        float appliedFog = 1f;
         bool started, igniteFinished;
         float igniteStart, igniteSeconds;
         Vector3 igniteOrigin;
@@ -183,7 +184,7 @@ namespace NycGame.Look
 
         public static DaySample Sample(float day) => Sample(day, DayBase.Default);
 
-        public static DaySample Sample(float day, DayBase b)
+        public static DaySample Sample(float day, DayBase b, float height = 0f)
         {
             day = Mathf.Clamp01(float.IsNaN(day) ? 0f : day);
             float skyExposure = Eval(SkyExposureKeys, day);
@@ -206,7 +207,7 @@ namespace NycGame.Look
                 ambientEquator = Eval(AmbientEquatorKeys, day),
                 ambientGround = Eval(AmbientGroundKeys, day),
                 fogColor = b.fogColor * skyExposure + (horizon * 0.9f).gamma,
-                fogDensity = b.fogDensity * Eval(FogDensityKeys, day),
+                fogDensity = b.fogDensity * Eval(FogDensityKeys, day) * AltitudeView.FogScale(height),
                 reflectionScale = Eval(ReflectionKeys, day),
                 bloomIntensity = b.bloomIntensity * Eval(BloomKeys, day),
                 bloomThreshold = b.bloomThreshold * Eval(ThresholdKeys, day),
@@ -362,12 +363,29 @@ namespace NycGame.Look
             if (!started) return;
             bool animating = Ignited && (!igniteFinished || Dousing);
             if (animating || !Mathf.Approximately(day, appliedDay)) Apply();
+            else if (Mathf.Abs(AltitudeView.FogScale(ViewHeight()) - appliedFog) > 0.002f) ApplyFog();
+        }
+
+        /// <summary>The fog alone, when only the camera's height has changed (riding up the tower).</summary>
+        void ApplyFog()
+        {
+            float height = ViewHeight();
+            appliedFog = AltitudeView.FogScale(height);
+            RenderSettings.fogDensity = Sample(day, dayBase, height).fogDensity;
+        }
+
+        static float ViewHeight()
+        {
+            var cam = Camera.main;
+            return cam != null ? cam.transform.position.y : 0f;
         }
 
         void Apply()
         {
             appliedDay = day;
-            var s = Sample(day, dayBase);
+            float height = ViewHeight();
+            appliedFog = AltitudeView.FogScale(height);
+            var s = Sample(day, dayBase, height);
             float progress = IgniteProgress;
             float douse = Dousing ? Mathf.Clamp01((Time.time - douseStart) / douseSeconds) : 0f;
 
