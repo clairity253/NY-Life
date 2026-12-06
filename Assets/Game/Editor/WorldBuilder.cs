@@ -49,6 +49,7 @@ namespace NycGame.EditorTools
             GiftPropBuilder.BuildAll();
             PartyGuestBuilder.BuildAll();
             IndoorPeopleBuilder.BuildAll();
+            PeopleAtlasBuilder.Build();
 
             BuildPenthouseScene();
             BuildEmpireLobbyScene();

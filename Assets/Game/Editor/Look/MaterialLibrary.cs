@@ -230,6 +230,8 @@ namespace NycGame.EditorTools
                     m = new Material(Shader.Find("NycGame/InteriorWindow"));
                     m.SetTexture("_Rooms", InteriorAtlas.Rooms());
                     m.SetTexture("_Palette", InteriorAtlas.Palette());
+                    var people = AssetDatabase.LoadAssetAtPath<Texture2D>(PeopleAtlasBuilder.Path);
+                    if (people != null) m.SetTexture("_People", people);
                     break;
                 case Mat.SignBoard:
                 {

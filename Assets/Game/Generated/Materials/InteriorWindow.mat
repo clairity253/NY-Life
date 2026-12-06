@@ -27,6 +27,10 @@ Material:
         m_Texture: {fileID: 2800000, guid: 9e0ad87864dc43d40892992b1b2b6406, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _People:
+        m_Texture: {fileID: 2800000, guid: b3fe756df8284cf44891ba5fdcf04aa2, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _Rooms:
         m_Texture: {fileID: 2800000, guid: 7d4f85a913de8074d9ed7850afcaa73f, type: 3}
         m_Scale: {x: 1, y: 1}

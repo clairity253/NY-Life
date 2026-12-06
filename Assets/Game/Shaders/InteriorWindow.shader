@@ -7,6 +7,7 @@ Shader "NycGame/InteriorWindow"
     {
         _Rooms ("Room Atlas", 2D) = "grey" {}
         _Palette ("Room Palette", 2D) = "white" {}
+        [NoScaleOffset] _People ("People Atlas", 2D) = "black" {}
         _LitStrength ("Lit Strength", Float) = 1.6
         _WindowWidth ("Assumed Window Width (m)", Float) = 1.4
     }
