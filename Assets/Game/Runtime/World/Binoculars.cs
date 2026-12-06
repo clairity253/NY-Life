@@ -23,7 +23,7 @@ namespace NycGame.World
 
         public bool InUse => looking >= 0f;
         public string Prompt => InUse ? $"Step back from the {noun}" : $"Look through the {noun}";
-        public bool CanInteract => view != null;
+        public bool CanInteract => view != null && (InUse || InReach());
 
         void Awake()
         {
@@ -76,6 +76,12 @@ namespace NycGame.World
             lens.FieldOfView = BinocularMath.Fov(Mathf.Max(0f, looking));
             view.Lens = lens;
             view.transform.localRotation = straight * Quaternion.Euler(aim.y, aim.x, 0f);
+        }
+
+        bool InReach()
+        {
+            if (player == null) player = FindAnyObjectByType<PlayerController>();
+            return player != null && !BinocularMath.ShouldLeave(Planar(player.transform.position - transform.position));
         }
 
         static float Planar(Vector3 v)

@@ -37,5 +37,29 @@ namespace NycGame.Tests
             Assert.IsTrue(BinocularMath.ShouldLeave(BinocularMath.LeaveDistance + 0.01f));
             Assert.IsFalse(BinocularMath.ShouldLeave(0.8f));
         }
+
+        [Test]
+        public void AViewer_OnlyOffersItself_WhereStayingWouldNotEndTheLook()
+        {
+            var viewer = new GameObject("Viewer");
+            var player = new GameObject("Player");
+            try
+            {
+                var binoculars = viewer.AddComponent<Binoculars>();
+                var cam = viewer.AddComponent(System.Type.GetType("Unity.Cinemachine.CinemachineCamera, Unity.Cinemachine"));
+                NycGame.EditorTools.SerializedTools.Set(binoculars, "view", cam);
+                player.AddComponent<NycGame.Player.PlayerController>();
+
+                player.transform.position = new Vector3(0f, 0.2f, -1.2f);
+                Assert.IsTrue(binoculars.CanInteract, "close enough to look");
+                player.transform.position = new Vector3(0f, 0.2f, -(BinocularMath.LeaveDistance + 0.4f));
+                Assert.IsFalse(binoculars.CanInteract, "the look would end as soon as it began");
+            }
+            finally
+            {
+                Object.DestroyImmediate(player);
+                Object.DestroyImmediate(viewer);
+            }
+        }
     }
 }

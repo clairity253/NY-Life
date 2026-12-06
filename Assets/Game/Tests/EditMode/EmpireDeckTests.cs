@@ -86,6 +86,18 @@ namespace NycGame.Tests
         }
 
         [Test]
+        public void TheSpotKeptClearBehindAViewer_IsWithinReachOfIt()
+        {
+            var foot = new Vector3(10f, 320f, -5f);
+            foreach (float yaw in new[] { 0f, 90f, 180f, 270f })
+            {
+                var spot = EmpireTopLayout.ViewerSpot(foot, yaw);
+                foreach (var corner in new[] { spot.min, spot.max, new Vector2(spot.xMin, spot.yMax), new Vector2(spot.xMax, spot.yMin) })
+                    Assert.Less(Vector2.Distance(corner, new Vector2(foot.x, foot.z)), NycGame.World.BinocularMath.LeaveDistance, $"yaw {yaw}");
+            }
+        }
+
+        [Test]
         public void AtMostFourLights_InThePavilion()
         {
             var g = Grid();
