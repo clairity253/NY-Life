@@ -6,9 +6,10 @@ Last updated: 5 December 2026.
 > **Where things stand right now:** the Luxury City project is under way. Phases 0 (night-lighting
 > fixes), 1 (Art Deco penthouse) and 2 (shops, plus the Empire State / pencil tower fixes) are done
 > and on `main`. Phase 3 (streets) and the Meridian's grand lobby and forecourt are built and
-> shipped to `main` with a fresh web build. See section 2, item 6. The Empire State visit is half done:
-> stage 1 (the limo, item 9) and stage 2 (the full-size tower and its lobby, item 10) are shipped; stage 3
-> (the elevators and the 80th floor) is next.
+> shipped to `main` with a fresh web build. See section 2, item 6. The Empire State visit is three-quarters
+> done: stage 1 (the limo, item 9), stage 2 (the full-size tower and its lobby, item 10) and stage 3 (the
+> elevators, the 80th floor and the 86th-floor deck, item 11) are shipped; stage 4 (the 102nd floor and the
+> long view) is next.
 
 - Repo: https://github.com/clairity253/NY-Life (branch `main`)
 - Playable web build: GitHub Pages serves the `docs/` folder of `main`
@@ -217,7 +218,50 @@ Four design specs live in `docs/superpowers/specs/`, and the first three have im
     - Web build published (77.2 MB; largest file `WebBuild.data.unityweb` 68.0 MB; browser check clean).
       325 edit-mode tests pass.
 
-The web build in `docs/` matches the code at item 10.
+11. **Empire State visit, stage 3: elevators, the 80th floor and the 86th-floor deck** (on `luxury-phase-3`,
+    plan `2026-12-05-empire-state-stage-3-elevators-80-86.md`; code in `Assets/Game/Editor/Empire/`):
+    - `Elevator` is now a general two-stop car. Its stops are `stopPositions` (full positions, so a car can
+      move sideways as well as up), with `floorNumbers` for the counter, `stopScenes` (the scene each stop
+      needs: it loads before the doors open there, and the far stop's scene unloads on arrival back at the
+      other end), `panelPrompts` and `rideArea`. The ride's easing and scene choices live in `ElevatorRoute`
+      (tested). The Meridian's car was moved onto the new fields unchanged.
+    - Two cars, built by `EmpireElevatorBuilder` into the City scene (so a car never unloads with the player
+      in it): the **express** from the lobby's south-west elevator door to the 80th floor (16 s; scenes
+      `EmpireLobby` and `Empire80`), and the **shuttle** from 80 to 86 (6 s; `Empire86`). The express drifts
+      sideways during its ride because the lobby lies east of the narrow upper tower; it can't be seen,
+      because only the car is drawn while riding. Both use `Area.EmpireElevator`, not `Area.Elevator`, so the
+      evening story (which keys off the Meridian's elevator) is not triggered. `EmpireLobbyStreamer` keeps the
+      lobby loaded while the player rides.
+    - The 80th floor is its own scene, `Assets/Scenes/Empire80.unity` (`EmpireGalleryBuilder`,
+      `EmpireGalleryPlan`): a gallery round the elevator core with framed sepia photographs on free-standing
+      walls (generated, `ProceduralTextures.SepiaPhotos`, `Mat.SepiaPhoto`), a 1:220 scale model of the tower
+      in a glass case, walnut-and-leather benches, real window openings through which the city shows, and its
+      own probe (`EmpireGalleryProbe`). Area `EmpireFloor`.
+    - The 86th floor is `Assets/Scenes/Empire86.unity` (`EmpireDeckBuilder`, `EmpireDeckPlan`): the indoor
+      observatory pavilion (`EmpirePavilion`; the crown's pavilion is a little smaller than before so the
+      walkway is 3.6–5 m wide) with doors on all four sides onto the open deck, the safety fence, benches and
+      eight coin-operated binoculars (`Binoculars`, `BinocularMath`). Using binoculars hands the view to their
+      own Cinemachine camera, which zooms from 40° to 12° over 1.2 s and pans a little with the mouse; it
+      ends on interact again, on riding, or when the player is 1.4 m away. Areas: `EmpireFloor` inside,
+      `EmpireDeck` outside. Probe `EmpireDeckProbe`.
+    - Layout shared by both floors and the cars: `EmpireTopLayout` (rects, stops, window openings) and
+      `EmpireWalls` (walls with holes); props in `EmpireTopPieces`.
+    - Sound and camera: on the deck the wind loop at full volume, the street at 35% and traffic at 30%;
+      indoors on 80 and 86 a quiet hum and 5% traffic; elevator motor in both cars (`AmbientAudio`'s
+      `StreetShare`/`InteriorShare`/`WindShare`/`InCar`, `TrafficAudio.AreaVolume`, `CameraZoom.Limit`; all
+      tested). The camera is capped at 3.5 m on 80, 3 m on the deck and 1.9 m in the cars.
+    - Deviations from the plan: the props are built in code; the photographs are generated, not historical;
+      the binoculars' eyepieces are at 1.62 m (not 1.45 m) so the zoomed view clears the fence's lowest rail.
+    - Checked in play mode: lobby → 80 → 86 and back down, with the right scenes loading and unloading at
+      each stop, the areas switching, the corgi arriving with the player each time, the binoculars zooming
+      and ending on stepping away, the evening story unchanged, and no console errors. Known limits: the
+      galleries are on the dim side; past the city's edge the long view shows bare ground (stage 4's horizon
+      ring); the player's own look still turns the player while using binoculars, and touch look doesn't pan
+      them.
+    - Web build published (79.0 MB; largest file `WebBuild.data.unityweb` 69.7 MB; browser check clean).
+      357 edit-mode tests pass.
+
+The web build in `docs/` matches the code at item 11.
 
 Deviations from the Better Buildings plan: tower windows are flat quads in front of the wall rather than
 recessed; no separate cast-iron material; no colour bands on the Empire State crown; shop bays can be as
@@ -237,8 +281,9 @@ fix is to disable the `City_*` probes on WebGL (or switch the game to Low qualit
   observatory, with a long view out over the city. Delivered in four stages:
   - Stage 1, streets and limo: done (item 9).
   - Stage 2, the full-size exterior and the Art Deco lobby: done (item 10).
-  - Stage 3, the elevators and the 80th floor: next. It needs its own plan.
-  - Stage 4, the 86th and 102nd floors and the long view.
+  - Stage 3, the elevators, the 80th floor and the 86th-floor deck: done (item 11).
+  - Stage 4, the 102nd-floor observatory, an altitude-aware look and a horizon ring for the long view: next.
+    It needs its own plan.
 Each should get its own design spec and implementation plan in `docs/superpowers/` before coding.
 
 ## 3. Setup on a fresh computer
@@ -400,8 +445,9 @@ computer and is not needed. Opening the site in a normal browser is enough.
 ## 7. Resuming with an AI assistant
 
 Point it at this file and the specs and plans in `docs/superpowers/`. Resume the Empire State visit at
-stage 3 (the express elevator from the lobby to the 80th floor, then on to the 86th-floor deck): write its
-plan from the approved spec, then build it on `luxury-phase-3`. The lobby's six elevator doors are where
-the ride starts. Ask it to keep the
+stage 4 (the 102nd-floor observatory, an altitude-aware look and a horizon ring so the view from the top
+reaches the horizon instead of the bare ground past the city's edge): write its plan from the approved
+spec, then build it on `luxury-phase-3`. The general two-stop `Elevator` (item 11) can carry a third car
+from the 86th floor up to the 102nd. Ask it to keep the
 anonymous identity, keep `docs/index.html` and `docs/TemplateData`, never commit the Editor side
 effects listed in section 5, and push to `main` when each phase ships.
