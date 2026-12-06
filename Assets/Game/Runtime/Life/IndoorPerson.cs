@@ -30,6 +30,7 @@ namespace NycGame.Life
         string current;
         float next, still;
         Vector2 look;
+        Quaternion neckBase, headBase, neckWrote, headWrote;
 
         void Awake()
         {
@@ -77,14 +78,23 @@ namespace NycGame.Life
         void LateUpdate()
         {
             if (head == null || neck == null) return;
+            // a culled Animator leaves the bones as we wrote them last frame; turn from the last animated pose instead
+            if (neck.localRotation != neckWrote) neckBase = neck.localRotation;
+            if (head.localRotation != headWrote) headBase = head.localRotation;
+            neck.localRotation = neckBase;
+            head.localRotation = headBase;
             var target = Vector2.zero;
             if (player != null)
                 target = HeadTurn.Angles(transform.InverseTransformPoint(player.position + Vector3.up * 1.55f) - transform.InverseTransformPoint(head.position));
             look = Vector2.Lerp(look, target, 1f - Mathf.Exp(-4f * Time.deltaTime));
-            if (look.sqrMagnitude < 0.01f) return;
-            var turn = Quaternion.AngleAxis(look.y, transform.up) * Quaternion.AngleAxis(look.x, transform.right);
-            neck.rotation = Quaternion.Slerp(Quaternion.identity, turn, 0.4f) * neck.rotation;
-            head.rotation = Quaternion.Slerp(Quaternion.identity, turn, 0.6f) * head.rotation;
+            if (look.sqrMagnitude >= 0.01f)
+            {
+                var turn = Quaternion.AngleAxis(look.y, transform.up) * Quaternion.AngleAxis(look.x, transform.right);
+                neck.rotation = Quaternion.Slerp(Quaternion.identity, turn, 0.4f) * neck.rotation;
+                head.rotation = Quaternion.Slerp(Quaternion.identity, turn, 0.6f) * head.rotation;
+            }
+            neckWrote = neck.localRotation;
+            headWrote = head.localRotation;
         }
 
         void Play(string state, float offset, float fade = 0f)

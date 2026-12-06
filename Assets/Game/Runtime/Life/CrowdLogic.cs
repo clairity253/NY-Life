@@ -74,7 +74,7 @@ namespace NycGame.Life
             if (to.magnitude <= step)
             {
                 Position = points[target];
-                pause = pauses[target];
+                pause = pauses != null && target < pauses.Length ? pauses[target] : 0f;
                 target = (target + 1) % points.Length;
             }
             else Position += to.normalized * step;

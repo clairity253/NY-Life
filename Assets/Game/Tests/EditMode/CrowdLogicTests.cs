@@ -71,6 +71,20 @@ namespace NycGame.Tests
         }
 
         [Test]
+        public void LoopWalk_TreatsMissingPausesAsNone()
+        {
+            var walk = new LoopWalk(Square, new[] { 0f, 1f }, 1.2f);
+            float paused = 0f;
+            for (int i = 0; i < 1200; i++)
+            {
+                walk.Step(0.01f, false);
+                if (!walk.Moving) paused += 0.01f;
+            }
+            Assert.GreaterOrEqual(paused, 1f, "still waits where told");
+            Assert.Less(paused, 2f, "no wait at corners without a pause");
+        }
+
+        [Test]
         public void HeadTurn_LooksAtNearbyPeople_WithinItsNeck()
         {
             Assert.AreEqual(Vector2.zero, HeadTurn.Angles(new Vector3(0f, 0f, 3f)), "too far");
