@@ -6,7 +6,9 @@ Last updated: 5 December 2026.
 > **Where things stand right now:** the Luxury City project is under way. Phases 0 (night-lighting
 > fixes), 1 (Art Deco penthouse) and 2 (shops, plus the Empire State / pencil tower fixes) are done
 > and on `main`. Phase 3 (streets) and the Meridian's grand lobby and forecourt are built and
-> shipped to `main` with a fresh web build. See section 2, item 6.
+> shipped to `main` with a fresh web build. See section 2, item 6. The Empire State visit is half done:
+> stage 1 (the limo, item 9) and stage 2 (the full-size tower and its lobby, item 10) are shipped; stage 3
+> (the elevators and the 80th floor) is next.
 
 - Repo: https://github.com/clairity253/NY-Life (branch `main`)
 - Playable web build: GitHub Pages serves the `docs/` folder of `main`
@@ -182,7 +184,40 @@ Four design specs live in `docs/superpowers/specs/`, and the first three have im
    - Web build published (77.6 MB; largest file `WebBuild.data.unityweb` 68.4 MB; browser check clean).
      302 edit-mode tests pass.
 
-The web build in `docs/` matches the code at item 9.
+10. **Empire State visit, stage 2: full-size exterior and the lobby** (on `luxury-phase-3`, plan
+    `2026-12-05-empire-state-stage-2-exterior-lobby.md`; code in `Assets/Game/Editor/Empire/`):
+    - The tower is now full size: 121 m by 57 m, roof at 381 m, mast tip at 443 m, with the real setbacks at
+      floors 6, 25, 30, 72, 81 and 86 (`EmpireLayout`). Close up, every tier has piers, spandrels, mullions
+      and office windows (`EmpireFacade`). The tower has three levels of detail (`EmpireStateBuilder`;
+      `LodDetail` 0.45, `LodMid` 0.1), and the detailed tiers show within about 750 m. The far skyline ring
+      no longer draws its own copy.
+    - Street level (`EmpireStreetBuilder`): a granite ground storey with lit shopfronts, a one-storey bronze
+      Fifth Avenue portal with revolving-door drums and open swing doors, a marquee reading EMPIRE STATE
+      BUILDING, the "350 FIFTH AVENUE" sign, flags, sconces, and plazas with trees and benches on the
+      cross-street sides.
+    - The lobby is its own scene, `Assets/Scenes/EmpireLobby.unity` (`EmpireLobbyBuilder`, `EmpireLobbyPlan`,
+      `EmpireLobbyPieces`). It is a 32.5 m by 12 m hall, 12 m tall, behind the doors at (474, -290), with
+      rose-marble walls (`Mat.MarbleRose`), a gold-rayed Art Deco ceiling (`Mat.DecoMural`) and three
+      chandeliers. Inside are a security desk, rope lines, turnstiles with a 4 m centre gate, six brass
+      elevator doors (decorative until stage 3), an OBSERVATORY · 86 · 102 sign and the skyline relief at the
+      far end. It has 7 lights and its own reflection probe (`EmpireLobbyProbe`), and its area is
+      `Area.EmpireLobby`.
+    - `EmpireLobbyStreamer` (on the City scene's `EmpireState` object) loads the lobby additively within 60 m
+      of the doors and unloads it beyond 80 m. While the lobby is unloaded, closed bronze-and-glass doors with
+      a collider (`DoorBlocker`) fill the doorway.
+    - Sound and camera: a hall murmur loop (`ProceduralAudio.LobbyMurmur`), the street turned down to 12%,
+      three fading footstep echoes on the marble (`Footsteps.Echoes`; WebGL has no reverb), traffic at 15%,
+      and a camera distance capped at 3.5 m.
+    - Deviations from the plan: the lobby props are built in code, not imported; the revolving doors don't
+      turn (the swing doors beside them stand open); the 17 m strips beside the tower became plazas; the
+      portal is one storey tall.
+    - Checked in play mode: the limo ride arrives, the player walks in through the doors and the lobby loads,
+      and it unloads again back at the Meridian. Known limit: at night the hall is dimmer than by day,
+      because it shares the city's night ambient light.
+    - Web build published (77.2 MB; largest file `WebBuild.data.unityweb` 68.0 MB; browser check clean).
+      325 edit-mode tests pass.
+
+The web build in `docs/` matches the code at item 10.
 
 Deviations from the Better Buildings plan: tower windows are flat quads in front of the wall rather than
 recessed; no separate cast-iron material; no colour bands on the Empire State crown; shop bays can be as
@@ -201,10 +236,9 @@ fix is to disable the `City_*` probes on WebGL (or switch the game to Low qualit
   walkable Empire State Building: lobby, 80th-floor exhibits, 86th-floor open deck and the 102nd-floor
   observatory, with a long view out over the city. Delivered in four stages:
   - Stage 1, streets and limo: done (item 9).
-  - Stage 2, the full-size exterior and the Art Deco lobby: next. It needs its own plan.
-  - Stage 3, the elevators and the 80th floor. Stage 4, the 86th and 102nd floors and the long view.
-- Luxury interiors (shops, penthouse) and city decorations (no spec yet).
-
+  - Stage 2, the full-size exterior and the Art Deco lobby: done (item 10).
+  - Stage 3, the elevators and the 80th floor: next. It needs its own plan.
+  - Stage 4, the 86th and 102nd floors and the long view.
 Each should get its own design spec and implementation plan in `docs/superpowers/` before coding.
 
 ## 3. Setup on a fresh computer
@@ -366,7 +400,8 @@ computer and is not needed. Opening the site in a normal browser is enough.
 ## 7. Resuming with an AI assistant
 
 Point it at this file and the specs and plans in `docs/superpowers/`. Resume the Empire State visit at
-stage 2 (the full-size exterior and the lobby): write its plan from the approved spec, then build it on
-`luxury-phase-3`. Ask it to keep the
+stage 3 (the express elevator from the lobby to the 80th floor, then on to the 86th-floor deck): write its
+plan from the approved spec, then build it on `luxury-phase-3`. The lobby's six elevator doors are where
+the ride starts. Ask it to keep the
 anonymous identity, keep `docs/index.html` and `docs/TemplateData`, never commit the Editor side
 effects listed in section 5, and push to `main` when each phase ships.
