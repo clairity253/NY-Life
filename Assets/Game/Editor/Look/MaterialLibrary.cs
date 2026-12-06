@@ -40,6 +40,8 @@ namespace NycGame.EditorTools
         // Street decor
         Foliage, FoliageDark, Conifer, Bark, CastIron, KioskGreen, FairyLight, PoolLight, FountainWater,
         FoliageLight, CofferCeiling,
+        // Empire State lobby and entrance
+        MarbleRose, DecoMural, Flag,
     }
 
     /// <summary>
@@ -250,6 +252,12 @@ namespace NycGame.EditorTools
                 case Mat.MarbleBlack: m = Tiled(ProceduralTextures.Marble("marble_black", ProceduralTextures.BlackStone, ProceduralTextures.BlackVein, 0.85f, 11), 1.2f, 1.2f); break;
                 case Mat.MarbleWhite: m = Tiled(ProceduralTextures.Marble("marble_white", ProceduralTextures.WhiteStone, ProceduralTextures.WhiteVein, 0.8f, 23), 1.2f, 1.2f); break;
                 case Mat.MarbleChecker: m = Tiled(ProceduralTextures.MarbleChecker(), 1.2f, 1.2f); break;
+                case Mat.MarbleRose: m = Tiled(ProceduralTextures.Marble("marble_rose", ProceduralTextures.RoseStone, ProceduralTextures.RoseVein, 0.85f, 37), 1.5f, 1.5f); break;
+                case Mat.DecoMural: m = AlbedoSmooth(ProceduralTextures.DecoMural(), Color.white, 0.6f); break;
+                case Mat.Flag:
+                    m = AlbedoSmooth(ProceduralTextures.Flag(), Color.white, 0f);
+                    m.SetFloat("_Cull", 0f);
+                    break;
                 case Mat.WalnutPanel: m = Tiled(ProceduralTextures.WalnutPanel(), 1.2f, 2.4f); break;
                 case Mat.WalnutParquet: m = Pbr("herringbone_parquet", new Color(0.62f, 0.45f, 0.33f)); break;
                 case Mat.DecoFan: m = AlbedoSmooth(ProceduralTextures.DecoFan(), Color.white, 0.7f); break;

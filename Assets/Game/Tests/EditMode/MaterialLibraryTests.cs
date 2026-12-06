@@ -52,5 +52,24 @@ namespace NycGame.Tests
                 Assert.LessOrEqual(importer.GetPlatformTextureSettings("WebGL").maxTextureSize, 512, name);
             }
         }
+
+        [Test]
+        public void EmpireMaterials_HaveTheirRecipes_AndStayWithin512OnTheWeb()
+        {
+            foreach (var id in new[] { Mat.MarbleRose, Mat.DecoMural, Mat.Flag })
+            {
+                var m = MaterialLibrary.Get(id);
+                Assert.AreEqual("Universal Render Pipeline/Lit", m.shader.name, id.ToString());
+                Assert.IsNotNull(m.GetTexture("_BaseMap"), $"{id} has its texture");
+                Assert.AreEqual(0f, m.GetColor("_EmissionColor").maxColorComponent, $"{id} doesn't glow");
+            }
+            Assert.AreEqual(0f, MaterialLibrary.Get(Mat.Flag).GetFloat("_Cull"), "flags show both sides");
+            foreach (var name in new[] { "marble_rose", "deco_mural", "flag" })
+            {
+                var importer = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath($"{ProceduralTextures.Folder}/{name}.png");
+                Assert.IsNotNull(importer, name);
+                Assert.LessOrEqual(importer.GetPlatformTextureSettings("WebGL").maxTextureSize, 512, name);
+            }
+        }
     }
 }

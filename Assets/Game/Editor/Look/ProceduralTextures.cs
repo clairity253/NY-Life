@@ -175,6 +175,7 @@ namespace NycGame.EditorTools
 
         public static readonly Color BlackStone = new Color(0.05f, 0.05f, 0.055f), BlackVein = new Color(0.8f, 0.8f, 0.78f);
         public static readonly Color WhiteStone = new Color(0.9f, 0.89f, 0.86f), WhiteVein = new Color(0.45f, 0.45f, 0.47f);
+        public static readonly Color RoseStone = new Color(0.52f, 0.3f, 0.22f), RoseVein = new Color(0.86f, 0.74f, 0.62f);
 
         /// <summary>Polished marble slab: base colour with soft clouding, thin veins and a grout line at the edges; smoothness in alpha.</summary>
         public static Texture2D Marble(string name, Color stone, Color vein, float smoothness, int seed)
@@ -359,6 +360,58 @@ namespace NycGame.EditorTools
                 color[y * w + x] = ray || arc || border ? gold : black;
             }
             return TextureTools.Save(color, w, h, $"{Folder}/deco_fan.png", TextureTools.Kind.Color, 512, 512);
+        }
+
+        /// <summary>
+        /// One panel of the lobby's machine-age ceiling: a gold sun with rays and gear rings on deep blue, a gold border.
+        /// Repeats along the hall; alpha is smoothness.
+        /// </summary>
+        public static Texture2D DecoMural()
+        {
+            const int s = 512;
+            var gold = new Color(0.8f, 0.62f, 0.3f, 0.75f);
+            var blue = new Color(0.05f, 0.09f, 0.16f, 0.35f);
+            var color = new Color[s * s];
+            for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+            {
+                float px = (x + 0.5f) / s * 2f - 1f, py = (y + 0.5f) / s * 2f - 1f;
+                float r = Mathf.Sqrt(px * px + py * py), a = Mathf.Atan2(py, px) / Mathf.PI;
+                bool sun = r < 0.16f;
+                bool rays = Mathf.Repeat(a * 16f, 1f) < 0.22f && r > 0.22f && r < 0.62f;
+                bool teeth = Mathf.Abs(r - 0.74f) < 0.035f && Mathf.Repeat(a * 36f, 1f) < 0.5f;
+                bool rings = Mathf.Abs(r - 0.19f) < 0.01f || Mathf.Abs(r - 0.68f) < 0.008f || Mathf.Abs(r - 0.8f) < 0.008f;
+                float edge = Mathf.Min(Mathf.Min(x, s - 1 - x), Mathf.Min(y, s - 1 - y));
+                bool border = edge < 10 || (edge > 18 && edge < 22);
+                float n = (Fbm(px * 3f + 5f, py * 3f) - 0.5f) * 0.05f;
+                color[y * s + x] = sun || rays || teeth || rings || border ? gold : blue + new Color(n, n, n, 0f);
+            }
+            return TextureTools.Save(color, s, s, $"{Folder}/deco_mural.png", TextureTools.Kind.Color, 512, 512);
+        }
+
+        /// <summary>The Stars and Stripes, 2:1: thirteen stripes and a blue canton with rows of white stars, hoist on the left.</summary>
+        public static Texture2D Flag()
+        {
+            const int w = 256, h = 128;
+            var red = new Color(0.62f, 0.08f, 0.12f, 0.1f);
+            var white = new Color(0.92f, 0.92f, 0.9f, 0.1f);
+            var blue = new Color(0.1f, 0.14f, 0.34f, 0.1f);
+            float cantonBottom = h - h * 7f / 13f;
+            var color = new Color[w * h];
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int stripe = (h - 1 - y) * 13 / h;
+                var c = stripe % 2 == 0 ? red : white;
+                if (x < w * 0.4f && y >= cantonBottom)
+                {
+                    float cx = x / (w * 0.4f) * 6f, cy = (y - cantonBottom) / (h - cantonBottom) * 5f;
+                    float dx = Mathf.Repeat(cx, 1f) - 0.5f, dy = Mathf.Repeat(cy, 1f) - 0.5f;
+                    c = dx * dx + dy * dy < 0.045f ? white : blue;
+                }
+                color[y * w + x] = c;
+            }
+            return TextureTools.Save(color, w, h, $"{Folder}/flag.png", TextureTools.Kind.Color, 256, 256);
         }
 
         /// <summary>Deco rug: navy field with stepped gold diamonds and a gold-and-cream border; matte.</summary>
