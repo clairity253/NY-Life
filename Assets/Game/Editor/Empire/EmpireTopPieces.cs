@@ -7,7 +7,8 @@ namespace NycGame.EditorTools
     {
         public const float PhotoWallLength = 4f, PhotoWallHeight = 2.6f;
         public const float PlinthHeight = 0.9f, CaseSize = 1.3f, CaseHeight = 2.15f;
-        public const float EyeHeight = 1.45f;
+        /// <summary>High enough that the safety fence's lowest rail (1.4 m above the deck, 0.65 m ahead) stays below the zoomed view.</summary>
+        public const float EyeHeight = 1.62f;
 
         /// <summary>A quad facing <paramref name="normal"/> showing cell <paramref name="cell"/> of a 2 x 2 atlas, upright to a viewer.</summary>
         public static void Picture(MatMesh mm, Mat mat, Vector3 centre, Vector3 normal, float width, float height, int cell)
