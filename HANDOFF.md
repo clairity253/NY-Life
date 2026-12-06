@@ -1,7 +1,7 @@
 # Handoff: NY Life (Unity WebGL NYC game)
 
 Everything needed to pick this project up on a fresh computer with only this GitHub repo.
-Last updated: 5 December 2026.
+Last updated: 6 December 2026.
 
 > **Where things stand right now:** the Luxury City project is under way. Phases 0 (night-lighting
 > fixes), 1 (Art Deco penthouse) and 2 (shops, plus the Empire State / pencil tower fixes) are done
@@ -9,7 +9,9 @@ Last updated: 5 December 2026.
 > shipped to `main` with a fresh web build. See section 2, item 6. The Empire State visit is complete:
 > stage 1 (the limo, item 9), stage 2 (the full-size tower and its lobby, item 10), stage 3 (the
 > elevators, the 80th floor and the 86th-floor deck, item 11) and stage 4 (the 102nd floor and the view to
-> the horizon, item 12) are shipped, along with fixes to the player's run and jump (item 13).
+> the horizon, item 12) are shipped, along with fixes to the player's run and jump (item 13). The
+> "lively interiors" project (item 14) furnished the 102nd floor and put people indoors and in the
+> street windows.
 
 - Repo: https://github.com/clairity253/NY-Life (branch `main`)
 - Playable web build: GitHub Pages serves the `docs/` folder of `main`
@@ -302,8 +304,72 @@ Four design specs live in `docs/superpowers/specs/`, and the first three have im
       that library) and he faces the way he jumps. Landing blends from a held standing pose to the full
       crouch by impact speed (`PlayerAnimator.LandDepth`; the `Land` state is a blend tree on `LandDepth`), so
       a hop dips about 12 cm and a running jump lands straight into the run.
+    - Straight-line run (7e01114): the loop fix-up was swaying him 40 cm side to side because the run clip
+      still carried its ground travel. `InPlace` takes the travel out of the run (and walk) clip; the test
+      `WalkAndRun_KeepTheBodyOverTheLineHeRuns` checks it. Hardening:
+      - 7583853: the travel is taken out of the clip copy *before* it is saved, so every other Build World
+        no longer restores the sway. `InPlace` is folded into `CopyClip(..., inPlace)`.
+      - 7612930: the player and corgi prefabs are force-reimported after a rebuild, so a second Build World
+        in one session keeps their controllers.
+      - 54e8caf: regression test `TheRunSavedToDisk_StaysOnTheSpot_AfterTwoRebuildsInARow` copies the clip
+        twice into a temp folder (it no longer rebuilds the real player).
+14. **Lively interiors** (on `luxury-phase-3`, plan `docs/superpowers/plans/2026-12-05-lively-interiors.md`):
+    - **102nd-floor decor** (`EmpireTopFloorPlan`: `Items`, `Exhibits`, `Plaques`, `MapArea`, `MapPin`,
+      `People`, `KeepClear`; pieces in `EmpireTopPieces`): a lounge in the north-west and west, exhibits along
+      the south strip (a model of the mast in a case, a city map table with a pin, plaques on lecterns), a bar
+      on the core's west face, and three brass telescopes inside the walkway band at the north, east and
+      south glass. The 1.5 m walkway along the glass (telescopes excepted), the 2×2 m clear area at the sky car
+      door and the four lights are unchanged. Telescopes and binoculars share `EmpireDeckBuilder.Viewer`
+      (now with a noun for the prompt, "Look through the telescope").
+      - 3b3e2fb: the telescopes' camera near plane starts past their own tube (`EmpireTopPieces.TelescopeReach`,
+        0.7 m), so the view shows the city instead of brass.
+      - d1cb36b: binoculars and telescopes only offer a look within `BinocularMath.LeaveDistance` (1.4 m), so
+        accepting never ends the look at once.
+    - **Indoor people.** 18 looks from the Rocketbox avatars (MIT), each dyed into three outfits, built by
+      `IndoorPeopleBuilder` into `Assets/Game/Generated/Life/Indoor/Person_<n>` (plus `Indoor/Anim` and
+      `Outfits`). Each has a `CapsuleCollider` (radius 0.25, height 1.75) on Ignore Raycast and an Animator
+      with `CullUpdateTransforms`; two controllers (standing and walking) use 21 new Rocketbox talk, listen,
+      phone, browse and walk clips (`Tools/Characters/fetch_assets.py`, credited in `CREDITS.md`). Textures:
+      the avatars' own at 1024, outfit variants at 512.
+      - Runtime: `IndoorPerson` (roles Single, Group, Walker), `IndoorGroup` (takes turns talking), and the
+        pure, tested `CrowdLogic` (`GroupTurns`, `LoopWalk`, `HeadTurn`: people glance at the player as he
+        passes, turned from the animated pose so culled people don't twist).
+      - Placing: a `CrowdPlan` (world-space singles, groups facing their middle, and walkers' loops) is
+        spawned by `CrowdSpawner.Spawn(plan, parent, name, seed)`. Head counts: 102nd floor 6, 86th 10,
+        80th 7, Empire State lobby 10, Meridian lobby 8 (`MeridianLobbyPeople`, a concierge and residents),
+        walk-in shops 1–2 customers each (`ShopCrowd`).
+      - Streaming: the Empire State interiors already stream as scenes; the Meridian lobby's people ride on
+        the existing `ShopInteriorStreamer` (40/50 m), with no new streamer class.
+      - People never block the story path: the Meridian aisle (x 412–418), the elevator landings, the Empire
+        State queue, gates and express door, the gift pickup spots and the telescope and binocular spots.
+      - **Adding people to a new interior:** write a `People()` / `KeepClear()` pair on the interior's plan
+        (a `CrowdPlan` and the rects that must stay empty), test it with
+        `CrowdAsserts.Clear(plan, room, solids, keepClear, where)` (it checks every spot and walk against the
+        solids' footprints and the keep-clear rects), and call `CrowdSpawner.Spawn` from the builder.
+      - c492e54: the indoor people prefabs are reimported after a rebuild so a second Build World in one
+        session keeps their controllers. `IndoorPeopleBuilder` regenerates `Indoor/Anim` and `Outfits` with
+        new GUIDs on every Build World; that churn is expected, so commit it as build output.
+    - **People in the street windows.** `PeopleAtlasBuilder` renders 16 indoor people front-on into a
+      2048×1024 atlas (`PeopleAtlas.png`, 8×2 cells) and sets it as `InteriorWindow`'s `_People` texture. A
+      negative room depth in UV2.w adds painted people at that depth. Shop windows you can't enter and the
+      new interior-mapped entrance glass (lit lobbies, office cells 8–11) use it.
+      - 1314e80: glass with people carries its own 0–1 seed in the vertex data, in the blind slot (UV2.z;
+        such glass has no blind), because the shader's per-pixel window centre wobbles and its hash shredded
+        people on a grid edge. c9acdb7: entrances are seeded from their world position
+        (`FacadeBuilder.EntranceSeed`), so same-width buildings no longer show identical lobbies.
+      - On the Low tier (`_INTERIOR_OFF`) windows show no people, by design.
+    - The Editor assembly has an `AssemblyInfo.cs` (`InternalsVisibleTo("NycGame.Tests.EditMode")`) so tests
+      can reach internal builder helpers.
+    - Frame rates in Editor play mode: the Meridian lobby runs at 141–147 fps with people against 151 without;
+      the 102nd floor at 172–173 against 185. (No earlier stage 4 baseline was recorded.)
+    - Web build published (about 91.0 MB; the largest file, `WebBuild.data.unityweb`, is 81.3 MB, up from
+      73.7 MB; the build report puts animations at 8.9 MB uncompressed). It loads to the title screen in the
+      browser check with no errors. 431 edit-mode tests pass.
+    - Known minor follow-ups: lobby rooms 8 and 11 in the room atlas look alike; `MeridianLobbyPeople`
+      duplicates `HeroTowerBuilder`'s obstacle coordinates; `PeopleAtlasBuilder`'s alpha recovery runs in
+      gamma space; indoor walkers have one stride per gender.
 
-The web build in `docs/` matches the code at item 13.
+The web build in `docs/` matches the code at item 14.
 
 Deviations from the Better Buildings plan: tower windows are flat quads in front of the wall rather than
 recessed; no separate cast-iron material; no colour bands on the Empire State crown; shop bays can be as
@@ -372,7 +438,7 @@ Commit the regenerated files together with the code (`git add -A`).
 ### Run the tests
 
 **Window > General > Test Runner > EditMode**, then run everything under `NycGame.Tests`.
-158 tests pass.
+431 tests pass.
 
 ### Build for the web
 
@@ -408,7 +474,7 @@ example `npx http-server WebBuild` or `python -m http.server -d WebBuild`.
 - **Face convention** in `BuildingBuilder.GetFace`: face 0 = −Z, 1 = +X, 2 = +Z, 3 = −X. Seen from outside,
   the face's s axis runs to the viewer's left, so sign and mural textures need their u flipped.
 - **Window data** in UV2 = (room 0–15, lit 0 off / 1 warm / 2 cool, blind 0–1, depth in m). Shops use rooms
-  12–15. `PropLibrary.SaveMesh` must keep UV2 and vertex colours when it overwrites a mesh asset.
+  12–15. A negative depth paints people into the room, and then the blind slot holds their 0–1 seed. `PropLibrary.SaveMesh` must keep UV2 and vertex colours when it overwrites a mesh asset.
 - **LOD** per building: `LOD(0.25, detail + props)`, `LOD(0.08, detail)`, `LOD(0, far)`.
 - **Budget:** keep any single view under 1.5M triangles (`AgentScripts/scene_budget.cs`).
   The worst view was 1.08M.
@@ -462,6 +528,8 @@ example `npx http-server WebBuild` or `python -m http.server -d WebBuild`.
 - When driving the Editor from the CLI while it is in the background, run
   `unity command editor set_auto_tick --project-path . -- --enabled true` first, or builds and scripts
   stall until the window gets focus.
+- `unity command build run` without `--output-path WebBuild` builds into `Builds/WebGL/NYC Penthouse/`, and
+  the files are then named `NYC Penthouse.*`, which `docs/index.html` doesn't load. Always pass the path.
 
 ## 6. Command-line automation (optional)
 
@@ -488,7 +556,8 @@ computer and is not needed. Opening the site in a normal browser is enough.
 
 Point it at this file and the specs and plans in `docs/superpowers/`. The Empire State visit is complete
 (items 9–12), so there is no planned project left. Good candidates for next work are the known limits
-listed under items 11 and 12 (dim galleries, binocular panning on touch, a richer far ground), checking
+listed under items 11, 12 and 14 (dim galleries, binocular panning on touch, a richer far ground, the
+indoor people follow-ups), checking
 the open question about the red tint on a real GPU, or a new spec. Work on `luxury-phase-3`. Ask it to keep the
 anonymous identity, keep `docs/index.html` and `docs/TemplateData`, never commit the Editor side
 effects listed in section 5, and push to `main` when each phase ships.
