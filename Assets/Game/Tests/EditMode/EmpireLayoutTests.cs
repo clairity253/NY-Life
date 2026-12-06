@@ -93,6 +93,17 @@ namespace NycGame.Tests
         }
 
         [Test]
+        public void Colliders_LeaveTheExpressCarItsPocket()
+        {
+            var g = Grid();
+            var c = EmpireLayout.Colliders(g);
+            var s = EmpireTopLayout.Express(g)[0];
+            Assert.IsFalse(Solid(c, s.car + Vector3.up * 1.5f));
+            Assert.IsFalse(Solid(c, s.Doorway + Vector3.up * 1.5f - s.DoorNormal * 0.02f));
+            Assert.IsTrue(Solid(c, s.car + Vector3.up * (EmpireTopLayout.CarHeight + 1f)));
+        }
+
+        [Test]
         public void Colliders_SealTheBase()
         {
             var g = Grid();
@@ -104,7 +115,8 @@ namespace NycGame.Tests
             {
                 bool inLobby = l.Contains(new Vector2(x, z));
                 bool inPortal = x > l.xMax && Mathf.Abs(z - f.center.y) < EmpireLayout.PortalWidth * 0.5f;
-                if (!inLobby && !inPortal) Assert.IsTrue(Solid(c, new Vector3(x, 1f, z)), $"open base at {x},{z}");
+                bool inCar = EmpireTopLayout.Express(g)[0].Pocket.Contains(new Vector2(x, z));
+                if (!inLobby && !inPortal && !inCar) Assert.IsTrue(Solid(c, new Vector3(x, 1f, z)), $"open base at {x},{z}");
                 Assert.IsTrue(Solid(c, new Vector3(x, EmpireLayout.LobbyTop + 1f, z)), $"open above at {x},{z}");
             }
             foreach (float z in EmpireLayout.RevolvingDoors(g))

@@ -23,6 +23,11 @@ namespace NycGame.EditorTools
 
         public static float TurnstileX(CityGrid g) => Hall(g).xMax - TurnstileOffset;
 
+        /// <summary>The working door (the express to the 80th floor): the middle one on the south wall.</summary>
+        public static float ExpressX(CityGrid g) => ElevatorX(g)[1];
+        public static Vector3 ExpressDoor(CityGrid g) => new Vector3(ExpressX(g), HeroLayout.SidewalkTop, Hall(g).yMin);
+        public static bool IsExpress(CityGrid g, Vector3 door) => Vector3.Distance(door, ExpressDoor(g)) < 0.01f;
+
         public static float[] Chandeliers(CityGrid g)
         {
             var r = Hall(g);

@@ -36,7 +36,7 @@ namespace NycGame.EditorTools
         };
 
         /// <summary>Above the deck: the observatory pavilion, then the two tiers up to the roof (shares of the base, top Y).</summary>
-        public static readonly (float w, float d, float top)[] Crown = { (0.3f, 0.53f, 327.4f), (0.233f, 0.42f, 360f), (0.175f, 0.33f, Roof) };
+        public static readonly (float w, float d, float top)[] Crown = { (0.28f, 0.48f, 327.4f), (0.233f, 0.42f, 360f), (0.175f, 0.33f, Roof) };
 
         /// <summary>The base (floors 1-5) and the five tiers above it, bottom to top; the last tier's roof is the deck.</summary>
         public static Tier[] Tiers()
@@ -110,7 +110,8 @@ namespace NycGame.EditorTools
         }
 
         /// <summary>
-        /// Solid volumes: the base and the first tier, leaving the lobby, the portal and its doorway open; the revolving
+        /// Solid volumes: the base and the first tier, leaving the lobby, the portal and its doorway, and the express
+        /// elevator's pocket behind the lobby's south wall open; the revolving
         /// doors are solid drums. The base's outer faces sit on the piers' fronts.
         /// </summary>
         public static Bounds[] Colliders(CityGrid grid)
@@ -123,13 +124,19 @@ namespace NycGame.EditorTools
             var list = new List<Bounds>
             {
                 MinMax(f.xMin, y0, f.yMin, l.xMin, BaseTop, f.yMax),
-                MinMax(l.xMin, y0, f.yMin, f.xMax, BaseTop, l.yMin),
                 MinMax(l.xMin, y0, l.yMax, f.xMax, BaseTop, f.yMax),
                 MinMax(l.xMin, LobbyTop, l.yMin, e.x, BaseTop, l.yMax),
                 MinMax(e.x, y0, l.yMin, f.xMax, BaseTop, p0),
                 MinMax(e.x, y0, p1, f.xMax, BaseTop, l.yMax),
                 MinMax(e.x, y0 + PortalHeight, p0, f.xMax, BaseTop, p1),
             };
+            // South of the hall the base stays solid round the express car's pocket behind its door.
+            var pocket = EmpireTopLayout.Express(grid)[0].Pocket;
+            float pocketTop = y0 + EmpireTopLayout.CarHeight + 0.3f;
+            list.Add(MinMax(l.xMin, y0, f.yMin, pocket.xMin, BaseTop, l.yMin));
+            list.Add(MinMax(pocket.xMax, y0, f.yMin, f.xMax, BaseTop, l.yMin));
+            list.Add(MinMax(pocket.xMin, y0, f.yMin, pocket.xMax, BaseTop, pocket.yMin));
+            list.Add(MinMax(pocket.xMin, pocketTop, pocket.yMin, pocket.xMax, BaseTop, l.yMin));
             var drums = RevolvingDoors(grid);
             float r = RevolvingDiameter * 0.5f, half = DoorwayWidth * 0.5f;
             foreach (var (z0, z1) in new[] { (p0, drums[0] - r), (drums[0] + r, e.z - half), (e.z + half, drums[1] - r), (drums[1] + r, p1) })
