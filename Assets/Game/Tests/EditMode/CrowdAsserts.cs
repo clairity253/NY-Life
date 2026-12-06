@@ -9,7 +9,7 @@ namespace NycGame.Tests
     /// <summary>Every standing spot and every step of every walk is inside the room, out of the furniture and clear of the ways that must stay open.</summary>
     static class CrowdAsserts
     {
-        static readonly Vector3[] Probe = { Vector3.zero, new Vector3(0.3f, 0f, 0f), new Vector3(-0.3f, 0f, 0f), new Vector3(0f, 0f, 0.3f), new Vector3(0f, 0f, -0.3f) };
+        const float Clearance = 0.3f, BodyHeight = 1.8f;
 
         public static void Clear(CrowdPlan plan, Rect room, IList<Bounds> solids, IList<Rect> keepClear, string where)
         {
@@ -34,11 +34,12 @@ namespace NycGame.Tests
             var q = Flat(p);
             Assert.IsTrue(EmpireTopLayout.Shrink(room, 0.35f).Contains(q), $"{where}: {p} is against the walls");
             foreach (var k in keepClear)
-                Assert.IsFalse(EmpireTopLayout.Shrink(k, -0.3f).Contains(q), $"{where}: {p} stands in the way at {k}");
-            foreach (var o in Probe)
+                Assert.IsFalse(EmpireTopLayout.Grow(k, 0.3f).Contains(q), $"{where}: {p} stands in the way at {k}");
+            foreach (var b in solids)
             {
-                var t = p + o + Vector3.up;
-                foreach (var b in solids) Assert.IsFalse(b.Contains(t), $"{where}: {p} is inside {b}");
+                if (b.max.y <= p.y + 0.05f || b.min.y >= p.y + BodyHeight) continue;
+                var closest = new Vector2(Mathf.Clamp(q.x, b.min.x, b.max.x), Mathf.Clamp(q.y, b.min.z, b.max.z));
+                Assert.GreaterOrEqual(Vector2.Distance(q, closest), Clearance, $"{where}: {p} is inside or against {b}");
             }
         }
 

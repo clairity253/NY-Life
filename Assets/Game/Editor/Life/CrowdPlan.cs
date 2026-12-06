@@ -42,6 +42,7 @@ namespace NycGame.EditorTools
         /// <summary>A closed loop of floor points (X, Z); two points walk there and back.</summary>
         public CrowdPlan Walker(float y, params Vector2[] points)
         {
+            if (points == null || points.Length < 2) throw new System.ArgumentException("a walker needs at least two points", nameof(points));
             Walkers.Add(points.Select(p => new Vector3(p.x, y, p.y)).ToArray());
             return this;
         }
