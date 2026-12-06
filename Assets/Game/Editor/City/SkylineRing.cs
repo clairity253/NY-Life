@@ -26,7 +26,7 @@ namespace NycGame.EditorTools
             foreach (var p in landmarks)
             {
                 if (p.kind != Landmark.OneWorldTrade) landmarkBlocks.Add(LandmarkBuilder.BlockOf(p, grid));
-                LandmarkBuilder.Build(p, landmarkMesh);
+                if (p.kind != Landmark.EmpireState) LandmarkBuilder.Build(p, landmarkMesh);
             }
             landmarkMesh.CreateObject("Landmarks", parent, $"{CityBuilder.MeshFolder}/Landmarks.asset");
 
