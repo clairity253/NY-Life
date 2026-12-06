@@ -2512,7 +2512,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: NycGame.Runtime::NycGame.Player.PlayerController
   cameraTarget: {fileID: 6127807889766750616}
   walkSpeed: 1.5
-  runSpeed: 5.2
+  runSpeed: 4.1718874
   acceleration: 10
   turnSmoothTime: 0.12
   jumpHeight: 1
@@ -2578,6 +2578,13 @@ MonoBehaviour:
   head: {fileID: 7919806382744850154}
   rightHand: {fileID: 8525556740364139338}
   rightForearm: {fileID: 5498475153370138639}
+  hips: {fileID: 5860879805142772697}
+  leftToe: {fileID: 4115130714615488107}
+  rightToe: {fileID: 7451586753870196132}
+  leftFoot: {fileID: 7499787035270522595}
+  rightFoot: {fileID: 85946219987159173}
+  toeRest: -0.016624093
+  footRest: 0.083329044
 --- !u!1 &6811297883165221814
 GameObject:
   m_ObjectHideFlags: 0

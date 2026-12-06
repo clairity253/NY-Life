@@ -5,8 +5,9 @@ namespace NycGame.Player
     /// <summary>
     /// Drives the suited man's Animator from <see cref="PlayerController"/>: a damped Speed for the Idle/Walk/Run blend,
     /// Grounded and Jump for the jump, fall and landing, and Celebrate for the finale clap. After the Animator has posed
-    /// the body it adds a few degrees of lean into turns and acceleration, and while he stands still his head drifts
-    /// toward where the camera is looking.
+    /// the body it keeps his feet on the ground (the run clip sinks the planted foot and hops between strides), adds a
+    /// few degrees of lean into turns and acceleration, and while he stands still his head drifts toward where the camera
+    /// is looking.
     /// </summary>
     [DefaultExecutionOrder(50)] // after PlayerController has moved this frame
     public class PlayerAnimator : MonoBehaviour
@@ -17,6 +18,8 @@ namespace NycGame.Player
         const float PitchPerAccel = 0.4f; // degrees per m/s²
         const float MaxLookYaw = 40f;
         const float AirDebounce = 0.15f;
+        /// <summary>Share of the run clip's flight phase kept: the clip's hop reads as floating at game speed.</summary>
+        public const float FlightKept = 0.35f;
 
         static readonly int SpeedId = Animator.StringToHash("Speed");
         static readonly int GroundedId = Animator.StringToHash("Grounded");
@@ -29,10 +32,13 @@ namespace NycGame.Player
         [SerializeField] Transform head;
         [SerializeField] Transform rightHand;
         [SerializeField] Transform rightForearm;
+        [SerializeField] Transform hips, leftToe, rightToe, leftFoot, rightFoot;
+        [Tooltip("Heights of the toe and ankle bones above the player's origin in the idle pose.")]
+        [SerializeField] float toeRest, footRest;
 
         PlayerController player;
         bool wasGrounded = true, airborne, celebrating, carrying;
-        float lastY, lastYaw, lastSpeed, accel, airTime, sinceJump = 1f, lookWeight, carryWeight;
+        float lastY, lastYaw, lastSpeed, accel, airTime, sinceJump = 1f, lookWeight, carryWeight, groundWeight;
 
         /// <summary>Degrees the right forearm swings forward while <see cref="Carry"/> is on.</summary>
         public const float CarryBend = 75f;
@@ -69,6 +75,12 @@ namespace NycGame.Player
             float roll = -Mathf.Atan2(lateral, 9.81f) * Mathf.Rad2Deg * LeanGain;
             return new Vector2(Mathf.Clamp(acceleration * PitchPerAccel, -MaxPitch, MaxPitch), Mathf.Clamp(roll, -MaxRoll, MaxRoll));
         }
+
+        /// <summary>
+        /// How far to raise the body, given how far its lowest foot is above the ground (negative = sunk into it): a
+        /// sunken foot is lifted onto the ground, and all but <see cref="FlightKept"/> of a hop is taken back out.
+        /// </summary>
+        public static float GroundingOffset(float clearance) => clearance < 0f ? -clearance : -clearance * (1f - FlightKept);
 
         void Awake()
         {
@@ -117,6 +129,16 @@ namespace NycGame.Player
             bool still = speed < 0.2f && !airborne && !celebrating;
             lookWeight = Mathf.MoveTowards(lookWeight, still ? 1f : 0f, 2f * dt);
             carryWeight = Mathf.MoveTowards(carryWeight, carrying && !celebrating ? 1f : 0f, 4f * dt);
+            groundWeight = Mathf.MoveTowards(groundWeight, airborne || riding ? 0f : 1f, 6f * dt);
+        }
+
+        /// <summary>The lowest foot's height above the ground in the pose the Animator wrote: the ball of either foot or, for a heel strike, its ankle.</summary>
+        float FootClearance()
+        {
+            float ground = transform.position.y;
+            float toes = Mathf.Min(leftToe.position.y, rightToe.position.y) - ground - toeRest;
+            float ankles = Mathf.Min(leftFoot.position.y, rightFoot.position.y) - ground - footRest;
+            return Mathf.Min(toes, ankles);
         }
 
         void LateUpdate()
@@ -124,6 +146,8 @@ namespace NycGame.Player
             // Only add on top of a pose the Animator wrote this frame, or the offsets would pile up.
             if (Time.deltaTime <= 0f || animator == null || !animator.isActiveAndEnabled) return;
             var body = transform;
+            if (hips != null && leftToe != null && rightToe != null && leftFoot != null && rightFoot != null && groundWeight > 0f)
+                hips.position += Vector3.up * (GroundingOffset(FootClearance()) * groundWeight);
             if (torso != null && lean.sqrMagnitude > 1e-6f)
                 torso.rotation = Quaternion.AngleAxis(lean.y, body.forward) * Quaternion.AngleAxis(lean.x, body.right) * torso.rotation;
             if (rightForearm != null && carryWeight > 0f)

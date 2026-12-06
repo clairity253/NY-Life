@@ -14,7 +14,7 @@ namespace NycGame.Audio
 
         [SerializeField] PlayerController player;
         [SerializeField] float walkStride = 0.83f;
-        [SerializeField] float runStride = 1.97f;
+        [SerializeField] float runStride = 1.09f;
         [SerializeField] float walkVolume = 0.35f;
         [SerializeField] float runVolume = 0.5f;
 

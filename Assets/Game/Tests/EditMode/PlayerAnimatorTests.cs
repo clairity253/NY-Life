@@ -41,5 +41,47 @@ namespace NycGame.Tests
             Assert.AreEqual(-PlayerAnimator.MaxPitch, braking.x, 1e-4f);
             Assert.AreEqual(PlayerAnimator.MaxRoll, braking.y, 1e-4f);
         }
+
+        [Test]
+        public void Grounding_LiftsAPlantedFootOutOfThePavement()
+        {
+            Assert.AreEqual(0.06f, PlayerAnimator.GroundingOffset(-0.06f), 1e-5f);
+            Assert.AreEqual(0f, PlayerAnimator.GroundingOffset(0f), 1e-5f);
+        }
+
+        [Test]
+        public void Grounding_KeepsOnlyALittleOfTheRunsFlight()
+        {
+            float flight = 0.09f;
+            float left = flight + PlayerAnimator.GroundingOffset(flight);
+            Assert.Greater(left, 0f, "a run still leaves the ground a little");
+            Assert.LessOrEqual(left, 0.04f);
+        }
+
+        [Test]
+        public void Run_IsAsFastAsItsStride_AndTheGroundingIsWired()
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(NycGame.EditorTools.SuitedManBuilder.PrefabPath);
+            var rig = prefab.GetComponent<PlayerAnimator>();
+            var so = new UnityEditor.SerializedObject(rig);
+            foreach (var field in new[] { "hips", "leftToe", "rightToe", "leftFoot", "rightFoot" })
+                Assert.NotNull(so.FindProperty(field).objectReferenceValue, field);
+            Assert.Greater(so.FindProperty("footRest").floatValue, so.FindProperty("toeRest").floatValue, "the ankle sits above the ball of the foot");
+
+            var animator = (Animator)so.FindProperty("animator").objectReferenceValue;
+            var controller = (UnityEditor.Animations.AnimatorController)animator.runtimeAnimatorController;
+            var tree = (UnityEditor.Animations.BlendTree)controller.layers[0].stateMachine.defaultState.motion;
+            var run = tree.children[tree.children.Length - 1];
+            float runSpeed = prefab.GetComponent<PlayerController>().RunSpeed;
+            Assert.AreEqual(runSpeed, run.threshold, 1e-4f, "the run plays in full at the controller's run speed");
+            var inst = Object.Instantiate(prefab);
+            try
+            {
+                float stride = NycGame.EditorTools.RocketboxRig.StrideSpeed(inst.GetComponentInChildren<Animator>(), (AnimationClip)run.motion);
+                Assert.AreEqual(runSpeed, stride * run.timeScale, 0.1f, "the planted foot keeps pace with the ground");
+            }
+            finally { Object.DestroyImmediate(inst); }
+            Assert.Greater(runSpeed, 3.5f, "still a run, not a jog");
+        }
     }
 }

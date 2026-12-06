@@ -22,8 +22,8 @@ namespace NycGame.EditorTools
         // PlayerController's walk and run speeds.
         const float WalkSpeed = 1.5f, RunSpeed = 5.2f, SlowWalkSpeed = 0.6f;
 
-        // The Rocketbox run is a 3 m/s jog; sped up to 5.2 m/s its legs spin at ~290 steps a minute. Past this the
-        // feet slide a little instead.
+        // The Rocketbox run is a 3 m/s jog; sped up to 5.2 m/s its legs spin at ~290 steps a minute. The run is capped
+        // at this speed-up instead (about 4.2 m/s, ~230 steps a minute), since faster the feet skate over the ground.
         const float MaxRunTimeScale = 1.4f;
 
         sealed class Rig
@@ -42,7 +42,9 @@ namespace NycGame.EditorTools
         {
             var rig = BuildController();
             var animator = RocketboxRig.Spawn(Avatar, Height, rig.controller, root.transform, groundY, 2048);
-            Tune(rig, animator);
+            float runSpeed = Tune(rig, animator);
+            var controller = root.GetComponent<PlayerController>();
+            if (controller != null) SerializedTools.Set(controller, "runSpeed", runSpeed);
 
             // Grip point in the palm. In the idle pose its axes match the character's, and it cancels the armature's
             // scale so whatever is parented to it keeps its own size.
@@ -60,6 +62,17 @@ namespace NycGame.EditorTools
             SerializedTools.Set(player, "head", animator.GetBoneTransform(HumanBodyBones.Head));
             SerializedTools.Set(player, "rightHand", socket);
             SerializedTools.Set(player, "rightForearm", animator.GetBoneTransform(HumanBodyBones.RightLowerArm));
+
+            // Tune left him in the idle pose's first frame, standing on the ground.
+            Transform Bone(HumanBodyBones b) => animator.GetBoneTransform(b);
+            float Rest(params HumanBodyBones[] bones) => Mathf.Min(Bone(bones[0]).position.y, Bone(bones[1]).position.y) - root.transform.position.y;
+            SerializedTools.Set(player, "hips", Bone(HumanBodyBones.Hips));
+            SerializedTools.Set(player, "leftToe", Bone(HumanBodyBones.LeftToes));
+            SerializedTools.Set(player, "rightToe", Bone(HumanBodyBones.RightToes));
+            SerializedTools.Set(player, "leftFoot", Bone(HumanBodyBones.LeftFoot));
+            SerializedTools.Set(player, "rightFoot", Bone(HumanBodyBones.RightFoot));
+            SerializedTools.Set(player, "toeRest", Rest(HumanBodyBones.LeftToes, HumanBodyBones.RightToes));
+            SerializedTools.Set(player, "footRest", Rest(HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot));
             return player;
         }
 
@@ -136,17 +149,23 @@ namespace NycGame.EditorTools
             return rig;
         }
 
-        /// <summary>Time-scales the walk and run so the planted foot matches the controller's speed, and starts the jump at take-off.</summary>
-        static void Tune(Rig rig, Animator animator)
+        /// <summary>
+        /// Time-scales the walk and run so the planted foot matches the controller's speed, and starts the jump at take-off.
+        /// Returns the run speed: <see cref="RunSpeed"/>, or slower if the clip can't keep pace with it without its feet
+        /// skating.
+        /// </summary>
+        static float Tune(Rig rig, Animator animator)
         {
             float walk = RocketboxRig.StrideSpeed(animator, rig.walk);
             float run = RocketboxRig.StrideSpeed(animator, rig.run);
             if (walk < 0.3f) { Debug.LogWarning($"[NYC] walk stride measured {walk:F2} m/s, using 1.4"); walk = 1.4f; }
             if (run < 1f) { Debug.LogWarning($"[NYC] run stride measured {run:F2} m/s, using 4"); run = 4f; }
+            float runSpeed = Mathf.Min(RunSpeed, run * MaxRunTimeScale);
             var children = rig.tree.children;
             children[1].timeScale = SlowWalkSpeed / walk;
             children[2].timeScale = WalkSpeed / walk;
-            children[3].timeScale = Mathf.Min(RunSpeed / run, MaxRunTimeScale);
+            children[3].threshold = runSpeed;
+            children[3].timeScale = runSpeed / run;
             rig.tree.children = children;
             rig.toJump.offset = RocketboxRig.LiftOff(animator, rig.jumpStart);
             EditorUtility.SetDirty(rig.tree);
@@ -154,7 +173,8 @@ namespace NycGame.EditorTools
             AssetDatabase.SaveAssets();
             animator.Rebind();
             animator.Update(0f);
-            Debug.Log($"[NYC] Player clips: walk {walk:F2} m/s, run {run:F2} m/s, jump lift-off at {rig.toJump.offset:F2}");
+            Debug.Log($"[NYC] Player clips: walk {walk:F2} m/s, run {run:F2} m/s (plays at {runSpeed:F2} m/s), jump lift-off at {rig.toJump.offset:F2}");
+            return runSpeed;
         }
 
         static AnimatorState State(AnimatorStateMachine machine, string name, Motion motion, float speed, Vector3 position)
