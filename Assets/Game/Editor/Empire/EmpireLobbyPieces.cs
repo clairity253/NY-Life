@@ -35,14 +35,25 @@ namespace NycGame.EditorTools
             mm.Quad(mat, center + right - up, center - right - up, center - right + up, center + right + up, new Vector2(1f, 0f), new Vector2(0f, 1f));
         }
 
-        /// <summary>Brass elevator doors 1.5 x 2.8 m in a brass frame, with bronze inlay lines and a sunburst dial above.</summary>
-        public static void ElevatorDoor(MatMesh mm, Vector3 pos, float yaw)
+        /// <summary>The brass frame round an elevator doorway 1.5 x 2.8 m, with the sunburst dial above when there's headroom.</summary>
+        public static void ElevatorFrame(MatMesh mm, Vector3 pos, float yaw, bool dial)
         {
             var f = new Frame(pos, yaw);
             const float w = 1.5f, h = 2.8f;
             f.Box(mm, Mat.Brass, -w * 0.5f - 0.12f, h * 0.5f + 0.08f, 0.06f, 0.24f, h + 0.16f, 0.12f);
             f.Box(mm, Mat.Brass, w * 0.5f + 0.12f, h * 0.5f + 0.08f, 0.06f, 0.24f, h + 0.16f, 0.12f);
             f.Box(mm, Mat.Brass, 0f, h + 0.3f, 0.06f, w + 0.48f, 0.3f, 0.12f);
+            if (!dial) return;
+            Panel(mm, Mat.DecoFan, f.P(0f, h + 0.85f, 0.04f), f.Forward, 1.4f, 0.7f);
+            f.Box(mm, Mat.LanternGlow, 0f, h + 0.62f, 0.05f, 0.06f, 0.06f, 0.02f);
+        }
+
+        /// <summary>Brass elevator doors 1.5 x 2.8 m in a brass frame, with bronze inlay lines and a sunburst dial above.</summary>
+        public static void ElevatorDoor(MatMesh mm, Vector3 pos, float yaw)
+        {
+            ElevatorFrame(mm, pos, yaw, true);
+            var f = new Frame(pos, yaw);
+            const float w = 1.5f, h = 2.8f;
             for (int side = -1; side <= 1; side += 2)
             {
                 float x = side * w * 0.25f;
@@ -50,8 +61,6 @@ namespace NycGame.EditorTools
                 f.Box(mm, Mat.Bronze, x, h * 0.55f, 0.055f, 0.04f, h * 0.7f, 0.012f);
                 foreach (float y in new[] { 0.45f, h - 0.4f }) f.Box(mm, Mat.Bronze, x, y, 0.055f, w * 0.5f - 0.2f, 0.04f, 0.012f);
             }
-            Panel(mm, Mat.DecoFan, f.P(0f, h + 0.85f, 0.04f), f.Forward, 1.4f, 0.7f);
-            f.Box(mm, Mat.LanternGlow, 0f, h + 0.62f, 0.05f, 0.06f, 0.06f, 0.02f);
         }
 
         /// <summary>A brushed-steel turnstile pedestal (long along local X) with a black top, a green arrow lamp and three arms.</summary>

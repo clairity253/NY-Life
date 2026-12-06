@@ -41,6 +41,14 @@ namespace NycGame.Tests
         }
 
         [Test]
+        public void TheExpressDoor_IsOneOfTheSix_OnTheSouthWall()
+        {
+            var g = Grid();
+            Assert.AreEqual(1, EmpireLobbyPlan.ElevatorDoors(g).Count(d => EmpireLobbyPlan.IsExpress(g, d.position)));
+            Assert.AreEqual(EmpireLobbyPlan.Hall(g).yMin, EmpireLobbyPlan.ExpressDoor(g).z, 1e-4f);
+        }
+
+        [Test]
         public void TheAisleFromTheDoorsToTheRelief_IsClear()
         {
             var g = Grid();

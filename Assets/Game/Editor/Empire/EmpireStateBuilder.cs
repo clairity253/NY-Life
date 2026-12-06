@@ -30,6 +30,7 @@ namespace NycGame.EditorTools
             streetLod.SetLODs(new[] { new LOD(LodStreet, new[] { streetGo.GetComponent<Renderer>() }) });
             streetLod.RecalculateBounds();
             Blocker(grid, go.transform);
+            EmpireElevatorBuilder.Build(grid, go.transform);
             Plaza(grid, go.transform, sidewalk);
 
             var colliders = new GameObject("Colliders");

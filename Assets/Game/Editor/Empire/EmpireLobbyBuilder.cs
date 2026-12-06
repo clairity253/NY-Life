@@ -15,6 +15,7 @@ namespace NycGame.EditorTools
     {
         const float Y0 = HeroLayout.SidewalkTop, Top = EmpireLayout.LobbyTop;
         const float Wainscot = 1f, Cornice = Y0 + 9f, MuralPanel = EmpireLayout.LobbyDepth / 4f;
+        const float DoorHalf = EmpireTopLayout.DoorWidth * 0.5f, DoorTop = Y0 + EmpireTopLayout.DoorHeight;
 
         public static void Build(CityGrid grid, Transform root)
         {
@@ -26,11 +27,15 @@ namespace NycGame.EditorTools
             MatMesh At(float x) => parts[x < cuts[1] ? 0 : x < cuts[2] ? 1 : 2];
 
             var elevators = EmpireLobbyPlan.ElevatorX(grid);
-            for (int i = 0; i < 3; i++) Shell(parts[i], r, cuts[i], cuts[i + 1], elevators);
+            for (int i = 0; i < 3; i++) Shell(parts[i], r, cuts[i], cuts[i + 1], elevators, EmpireLobbyPlan.ExpressDoor(grid));
             WestWall(parts[0], r);
             EastWall(parts[2], r, e);
             EmpireLobbyPieces.Relief(parts[0], new Vector3(r.xMin, Y0, cz));
-            foreach (var (p, yaw) in EmpireLobbyPlan.ElevatorDoors(grid)) EmpireLobbyPieces.ElevatorDoor(At(p.x), p, yaw);
+            foreach (var (p, yaw) in EmpireLobbyPlan.ElevatorDoors(grid))
+            {
+                if (EmpireLobbyPlan.IsExpress(grid, p)) EmpireLobbyPieces.ElevatorFrame(At(p.x), p, yaw, true);
+                else EmpireLobbyPieces.ElevatorDoor(At(p.x), p, yaw);
+            }
             var desk = EmpireLobbyPlan.Desk(grid);
             EmpireLobbyPieces.Desk(At(desk.center.x), new Vector3(desk.center.x, Y0, desk.center.y), 0f, desk.width);
             Turnstiles(At(tx), r, tx);
@@ -63,7 +68,7 @@ namespace NycGame.EditorTools
         }
 
         /// <summary>Floor, long walls and ceiling between <paramref name="x0"/> and <paramref name="x1"/>.</summary>
-        static void Shell(MatMesh mm, Rect r, float x0, float x1, float[] elevators)
+        static void Shell(MatMesh mm, Rect r, float x0, float x1, float[] elevators, Vector3 express)
         {
             float z0 = r.yMin, z1 = r.yMax, cz = r.center.y, y = Y0 + 0.01f;
             Horizontal(mm, Mat.MarbleBlack, x0, z0, x1, z0 + 1f, y, true, 1f);
@@ -77,12 +82,14 @@ namespace NycGame.EditorTools
             foreach (var (z, facingNegZ) in new[] { (z0, false), (z1, true) })
             {
                 float inward = facingNegZ ? -1f : 1f;
-                WallZ(mm, Mat.MarbleBlack, x0, x1, Y0, Y0 + Wainscot, z, facingNegZ, 1f);
-                WallZ(mm, Mat.MarbleRose, x0, x1, Y0 + Wainscot, Cornice, z, facingNegZ, 1f);
+                float? door = facingNegZ ? (float?)null : express.x;
+                WallAround(mm, Mat.MarbleBlack, x0, x1, Y0, Y0 + Wainscot, z, facingNegZ, door);
+                WallAround(mm, Mat.MarbleRose, x0, x1, Y0 + Wainscot, Cornice, z, facingNegZ, door);
                 WallZ(mm, Mat.MarbleRose, x0, x1, Cornice + 0.4f, Top, z, facingNegZ, 1f);
                 Strip(mm, Mat.Gold, x0, x1, Cornice, Cornice + 0.4f, z, inward * 0.3f);
                 Strip(mm, Mat.WarmLight, x0, x1, Cornice + 0.4f, Cornice + 0.43f, z + inward * 0.1f, inward * 0.15f);
-                Strip(mm, Mat.MarbleBlack, x0, x1, Y0 + Wainscot - 0.04f, Y0 + Wainscot + 0.04f, z, inward * 0.05f);
+                foreach (var (a, b) in Around(x0, x1, door))
+                    Strip(mm, Mat.MarbleBlack, a, b, Y0 + Wainscot - 0.04f, Y0 + Wainscot + 0.04f, z, inward * 0.05f);
                 Strip(mm, Mat.Brass, x0, x1, Top - 0.3f, Top, z, inward * 0.3f);
                 for (float px = r.xMin + 3f * Mathf.Ceil((x0 - r.xMin) / 3f); px < x1; px += 3f)
                 {
@@ -103,6 +110,22 @@ namespace NycGame.EditorTools
         /// <summary>A box along X from the wall at <paramref name="z"/> reaching <paramref name="reach"/> into the room (its sign gives the side).</summary>
         static void Strip(MatMesh mm, Mat mat, float x0, float x1, float y0, float y1, float z, float reach) =>
             mm.BoxMinMax(mat, new Vector3(x0, y0, Mathf.Min(z, z + reach)), new Vector3(x1, y1, Mathf.Max(z, z + reach)), 1f);
+
+        /// <summary>The stretches of [x0, x1] either side of a doorway centred at <paramref name="door"/> (all of it when there's none).</summary>
+        static (float a, float b)[] Around(float x0, float x1, float? door)
+        {
+            if (door == null || door.Value + DoorHalf <= x0 || door.Value - DoorHalf >= x1) return new[] { (x0, x1) };
+            return new[] { (x0, Mathf.Max(x0, door.Value - DoorHalf)), (Mathf.Min(x1, door.Value + DoorHalf), x1) };
+        }
+
+        /// <summary>A wall along X with the express doorway left open (the City scene's landing doors close it).</summary>
+        static void WallAround(MatMesh mm, Mat mat, float x0, float x1, float y0, float y1, float z, bool facingNegZ, float? door)
+        {
+            foreach (var (a, b) in Around(x0, x1, door)) WallZ(mm, mat, a, b, y0, y1, z, facingNegZ, 1f);
+            if (door == null) return;
+            float da = Mathf.Max(x0, door.Value - DoorHalf), db = Mathf.Min(x1, door.Value + DoorHalf);
+            if (db > da) WallZ(mm, mat, da, db, Mathf.Max(y0, DoorTop), y1, z, facingNegZ, 1f);
+        }
 
         static bool NearAny(float x, float[] xs, float distance)
         {
