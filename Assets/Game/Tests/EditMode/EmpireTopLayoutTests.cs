@@ -139,5 +139,51 @@ namespace NycGame.Tests
             Assert.AreEqual(side.P(10f, 0f), flipped.P(0f, 0f));
             Assert.AreEqual(-side.normal, flipped.normal);
         }
+
+        [Test]
+        public void TheSkyCar_FitsBothCores_ClearOfTheShuttle()
+        {
+            var g = Grid();
+            var sky = EmpireTopLayout.Sky(g);
+            Assert.IsTrue(Inside(EmpireTopLayout.PavilionCore(g), sky[0].Pocket), "in the 86th-floor core");
+            Assert.IsTrue(Inside(EmpireTopLayout.TopCore(g), sky[1].Pocket), "in the 102nd-floor core");
+            Assert.IsFalse(sky[0].Pocket.Overlaps(EmpireTopLayout.Shuttle(g)[1].Pocket), "clear of the shuttle");
+            Assert.AreEqual(EmpireTopLayout.PavilionCore(g).yMax, sky[0].Doorway.z, 1e-3f, "opens on the core's north face");
+            Assert.AreEqual(EmpireTopLayout.TopCore(g).yMax, sky[1].Doorway.z, 1e-3f);
+            Assert.AreEqual(sky[0].car.x, sky[1].car.x, 1e-4f, "straight up");
+        }
+
+        [Test]
+        public void TheTopRoom_SitsUnderTheRoof_WithRoomToWalkRoundItsCore()
+        {
+            var g = Grid();
+            Assert.Greater(EmpireTopLayout.TopFloorY, EmpireLayout.Crown[1].top + 3f, "inside the top tier");
+            Assert.Less(EmpireTopLayout.TopCeiling, EmpireLayout.Roof);
+            Assert.GreaterOrEqual(EmpireTopLayout.TopCeiling - EmpireTopLayout.TopFloorY, EmpireTopLayout.CarHeight + 0.5f);
+            var room = EmpireTopLayout.TopRoom(g);
+            var core = EmpireTopLayout.TopCore(g);
+            Assert.GreaterOrEqual(Mathf.Min(core.xMin - room.xMin, room.xMax - core.xMax, core.yMin - room.yMin, room.yMax - core.yMax), 2f);
+        }
+
+        [Test]
+        public void TopWindows_GlazeEveryFace_FloorToCeiling()
+        {
+            var g = Grid();
+            foreach (var side in EmpireWalls.Outward(EmpireTopLayout.TopTier(g)))
+            {
+                var w = EmpireTopLayout.TopWindows(side.length);
+                float glass = 0f, prev = 0f;
+                foreach (var o in w)
+                {
+                    Assert.GreaterOrEqual(o.a, prev, "in order, not overlapping");
+                    prev = o.b;
+                    glass += o.b - o.a;
+                    Assert.LessOrEqual(o.lo, EmpireTopLayout.TopFloorY + 0.1f);
+                    Assert.GreaterOrEqual(o.hi, EmpireTopLayout.TopCeiling - 0.01f);
+                }
+                Assert.LessOrEqual(prev, side.length);
+                Assert.Greater(glass / side.length, 0.9f, "a slim frame");
+            }
+        }
     }
 }

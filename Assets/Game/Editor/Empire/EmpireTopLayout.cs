@@ -6,12 +6,16 @@ namespace NycGame.EditorTools
 {
     /// <summary>
     /// The visit above the lobby: the 80th-floor gallery filling the 72nd-81st floor tier, the 86th-floor observatory
-    /// pavilion and the open deck round it, and the two elevators that reach them (the express from the lobby to the
-    /// 80th, the shuttle from the 80th to the 86th). Cars are built with their door on local -Z.
+    /// pavilion and the open deck round it, the 102nd-floor glass room at the top of the crown, and the three elevators
+    /// that reach them (the express from the lobby to the 80th, the shuttle from the 80th to the 86th and the sky car from
+    /// the 86th to the 102nd). Cars are built with their door on local -Z.
     /// </summary>
     public static class EmpireTopLayout
     {
         public const int GalleryFloor = 80, DeckFloor = 86;
+        public const int TopFloor = 102;
+        /// <summary>The 102nd floor's glazing: bays this wide with a steel mullion this thick between panes.</summary>
+        public const float TopBay = 1.6f, TopMullion = 0.12f;
         /// <summary>How far the rooms' own walls stand inside the facade.</summary>
         public const float WallInset = 0.15f;
         public const float CarHalf = 1.3f, CarOuter = 1.42f, CarHeight = 3f, DoorWidth = 1.5f, DoorHeight = 2.8f;
@@ -26,6 +30,9 @@ namespace NycGame.EditorTools
         public static float GalleryCeiling => EmpireLayout.FloorY(GalleryFloor + 1) - 0.35f;
         public static float PavilionTop => EmpireLayout.Crown[0].top;
         public static float PavilionCeiling => PavilionTop - 0.8f;
+        /// <summary>The 102nd floor fills the top of the crown's last tier, under a 0.8 m cornice.</summary>
+        public static float TopFloorY => EmpireLayout.Roof - 5.2f;
+        public static float TopCeiling => EmpireLayout.Roof - 0.8f;
 
         static Vector2 C(CityGrid g) => EmpireLayout.Center(g);
 
@@ -43,6 +50,17 @@ namespace NycGame.EditorTools
 
         public static Rect PavilionRoom(CityGrid g) => Shrink(Pavilion(g), WallInset);
         public static Rect PavilionCore(CityGrid g) { var c = C(g); return Rect.MinMaxRect(c.x - 2f, c.y - 4f, c.x + 8f, c.y + 1f); }
+
+        public static Rect TopTier(CityGrid g)
+        {
+            var c = C(g);
+            var t = EmpireLayout.Crown[EmpireLayout.Crown.Length - 1];
+            float w = EmpireLayout.Width * t.w, d = EmpireLayout.Depth * t.d;
+            return new Rect(c.x - w * 0.5f, c.y - d * 0.5f, w, d);
+        }
+
+        public static Rect TopRoom(CityGrid g) => Shrink(TopTier(g), WallInset);
+        public static Rect TopCore(CityGrid g) { var c = C(g); return Rect.MinMaxRect(c.x + 2f, c.y - 3f, c.x + 8f, c.y + 1f); }
         /// <summary>Outer edge of the deck's parapet: the 81st-86th floor tier with its piers.</summary>
         public static Rect DeckOuter(CityGrid g) => Grow(EmpireLayout.Tiers()[5].RectAt(C(g)), EmpireLayout.PierProud);
         /// <summary>Where you can walk on the deck: inside the parapet.</summary>
@@ -92,6 +110,18 @@ namespace NycGame.EditorTools
             {
                 new Stop { car = new Vector3(c.x + 3f, GalleryY + 0.01f, z), doorYaw = 180f },
                 new Stop { car = new Vector3(c.x + 3f, DeckTop + 0.01f, z), doorYaw = 180f },
+            };
+        }
+
+        /// <summary>The pavilion core's north face, east of the shuttle, straight up to the 102nd floor.</summary>
+        public static Stop[] Sky(CityGrid g)
+        {
+            var c = C(g);
+            float z = PavilionCore(g).yMax - (CarOuter + CarGap);
+            return new[]
+            {
+                new Stop { car = new Vector3(c.x + 6.4f, DeckTop + 0.01f, z), doorYaw = 0f },
+                new Stop { car = new Vector3(c.x + 6.4f, TopFloorY + 0.01f, z), doorYaw = 0f },
             };
         }
 
@@ -148,6 +178,17 @@ namespace NycGame.EditorTools
             float margin = (length - o.Count * PavilionBay) * 0.5f;
             var list = new List<float>();
             for (int i = 0; i <= o.Count; i++) list.Add(margin + i * PavilionBay);
+            return list;
+        }
+
+        /// <summary>The 102nd floor's panes along a face <paramref name="length"/> long: floor to ceiling, edge to edge, a mullion between each.</summary>
+        public static List<Opening> TopWindows(float length)
+        {
+            int bays = Mathf.Max(1, Mathf.FloorToInt(length / TopBay));
+            float bay = length / bays, half = TopMullion * 0.5f;
+            var list = new List<Opening>();
+            for (int i = 0; i < bays; i++)
+                list.Add(new Opening { a = i * bay + half, b = (i + 1) * bay - half, lo = TopFloorY + 0.05f, hi = TopCeiling });
             return list;
         }
 
