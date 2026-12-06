@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace NycGame.Audio
 {
-    /// <summary>Crossfades street, interior, wind, elevator, shop and Empire State lobby hall ambience based on the player's area.</summary>
+    /// <summary>Crossfades street, interior, wind, elevator, shop and Empire State ambience (the lobby's hall, the wind on the 86th-floor deck) based on the player's area.</summary>
     public class AmbientAudio : MonoBehaviour
     {
         [SerializeField] AreaTracker areaTracker;
@@ -62,10 +62,10 @@ namespace NycGame.Audio
         {
             Area area = areaTracker != null ? areaTracker.Current : Area.Street;
             float k = fadeSpeed * Time.unscaledDeltaTime;
-            Fade(street, StreetLevel(area), k);
-            Fade(interior, area == Area.Lobby || area == Area.Penthouse ? interiorVolume : area == Area.Elevator ? interiorVolume * 0.4f : area == Area.EmpireLobby ? interiorVolume * 0.5f : 0f, k);
-            Fade(wind, area == Area.Terrace ? windVolume : area == Area.Penthouse ? windVolume * 0.15f : 0f, k);
-            Fade(elevator, area == Area.Elevator ? elevatorVolume : 0f, k);
+            Fade(street, streetVolume * StreetShare(area), k);
+            Fade(interior, interiorVolume * InteriorShare(area), k);
+            Fade(wind, windVolume * WindShare(area), k);
+            Fade(elevator, InCar(area) ? elevatorVolume : 0f, k);
             Fade(hall, area == Area.EmpireLobby ? hallVolume : 0f, k);
 
             if (area == Area.Shop && areaTracker.CurrentZone != null)
@@ -76,18 +76,47 @@ namespace NycGame.Audio
             Fade(shop, area == Area.Shop ? shopVolume : 0f, k);
         }
 
-        float StreetLevel(Area area)
+        public static float StreetShare(Area area)
         {
             switch (area)
             {
-                case Area.Street: return streetVolume;
+                case Area.Street: return 1f;
                 case Area.Lobby:
-                case Area.Shop: return streetVolume * 0.25f;
-                case Area.Terrace: return streetVolume * 0.2f;
-                case Area.EmpireLobby: return streetVolume * 0.12f;
+                case Area.Shop: return 0.25f;
+                case Area.Terrace: return 0.2f;
+                case Area.EmpireDeck: return 0.35f;
+                case Area.EmpireLobby: return 0.12f;
                 default: return 0f;
             }
         }
+
+        public static float InteriorShare(Area area)
+        {
+            switch (area)
+            {
+                case Area.Lobby:
+                case Area.Penthouse: return 1f;
+                case Area.EmpireFloor: return 0.6f;
+                case Area.EmpireLobby: return 0.5f;
+                case Area.Elevator:
+                case Area.EmpireElevator: return 0.4f;
+                default: return 0f;
+            }
+        }
+
+        public static float WindShare(Area area)
+        {
+            switch (area)
+            {
+                case Area.Terrace:
+                case Area.EmpireDeck: return 1f;
+                case Area.Penthouse: return 0.15f;
+                case Area.EmpireFloor: return 0.12f;
+                default: return 0f;
+            }
+        }
+
+        public static bool InCar(Area area) => area == Area.Elevator || area == Area.EmpireElevator;
 
         static void Fade(AudioSource source, float target, float step) =>
             source.volume = Mathf.MoveTowards(source.volume, target, step);

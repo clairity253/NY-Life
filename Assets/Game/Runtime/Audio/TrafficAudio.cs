@@ -228,12 +228,15 @@ namespace NycGame.Audio
 
         static Vector3 CarPosition(Car car) => new Vector3(car.position.x, CarHeight, car.position.y);
 
-        static float AreaVolume(Area area)
+        public static float AreaVolume(Area area)
         {
             switch (area)
             {
                 case Area.Lobby: return 0.3f;
-                case Area.Elevator: return 0.1f;
+                case Area.Elevator:
+                case Area.EmpireElevator: return 0.1f;
+                case Area.EmpireFloor: return 0.05f;
+                case Area.EmpireDeck: return 0.3f;
                 case Area.Terrace: return 0.25f;
                 case Area.Penthouse: return 0.1f;
                 case Area.EmpireLobby: return 0.15f;
