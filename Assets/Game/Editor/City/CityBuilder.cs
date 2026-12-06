@@ -117,6 +117,8 @@ namespace NycGame.EditorTools
             foreach (var f in StreetFurnitureBuilder.FlagSpots) input.obstacles.Add((f, 0.1f));
             foreach (var c in LimoLayout.KeepClear(grid)) input.obstacles.Add((c, 3f));
             input.doorways.Add(new Doorway { center = new Vector2(HeroLayout.Center.x, HeroLayout.PodiumFront), outward = Vector2.down, width = 4f });
+            var esb = EmpireLayout.Footprint(grid);
+            input.doorways.Add(new Doorway { center = new Vector2(esb.xMax, esb.center.y), outward = Vector2.right, width = EmpireLayout.PortalWidth });
             input.shops.AddRange(sites.Values);
             return input;
         }
