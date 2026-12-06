@@ -25,6 +25,7 @@ namespace NycGame.EditorTools
                 case string s: prop.stringValue = s; break;
                 case System.Enum e: prop.intValue = System.Convert.ToInt32(e); break;
                 case int i: prop.intValue = i; break;
+                case Vector3 v: prop.vector3Value = v; break;
                 case System.Collections.IList list:
                     prop.arraySize = list.Count;
                     for (int k = 0; k < list.Count; k++) Assign(prop.GetArrayElementAtIndex(k), list[k]);

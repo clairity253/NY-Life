@@ -517,12 +517,14 @@ namespace NycGame.EditorTools
             SerializedTools.Set(elevator, "carDoorRight", carDoorR);
             SerializedTools.Set(elevator, "landingDoorLeft", leftDoors);
             SerializedTools.Set(elevator, "landingDoorRight", rightDoors);
-            SerializedTools.Set(elevator, "stopHeights", new List<float>(carStops));
-            SerializedTools.Set(elevator, "topFloorNumber", L.PenthouseFloorNumber);
+            SerializedTools.Set(elevator, "stopPositions", new List<Vector3> { new Vector3(cx, carStops[0], carZ), new Vector3(cx, carStops[1], carZ) });
+            SerializedTools.Set(elevator, "floorNumbers", new List<int> { 1, L.PenthouseFloorNumber });
+            SerializedTools.Set(elevator, "stopScenes", new List<string> { "", "Penthouse" });
+            SerializedTools.Set(elevator, "panelPrompts", new List<string> { "Go to the penthouse", "Go down to the lobby" });
+            SerializedTools.Set(elevator, "rideArea", Area.Elevator);
             SerializedTools.Set(elevator, "doorTravel", half + 0.01f);
             SerializedTools.Set(elevator, "doorSeconds", 1.2f);
             SerializedTools.Set(elevator, "travelSeconds", 9f);
-            SerializedTools.Set(elevator, "penthouseScene", "Penthouse");
             return elevator;
         }
 
@@ -549,7 +551,7 @@ namespace NycGame.EditorTools
             return go.transform;
         }
 
-        static void Button(Transform parent, string name, ElevatorButton.Kind kind, int floor, Elevator elevator, Vector3 triggerPos, Vector3 lampPos, bool local)
+        internal static void Button(Transform parent, string name, ElevatorButton.Kind kind, int floor, Elevator elevator, Vector3 triggerPos, Vector3 lampPos, bool local)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);

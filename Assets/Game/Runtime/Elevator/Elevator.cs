@@ -8,8 +8,9 @@ using UnityEngine.SceneManagement;
 namespace NycGame.Elevators
 {
     /// <summary>
-    /// Drives the hero tower's elevator car between the lobby (floor 0) and the penthouse (floor 1).
-    /// Loads the penthouse scene additively before going up and never leaves the player stranded.
+    /// Drives a two-stop elevator car (stop 0 at the bottom). Loads the scene a stop needs before leaving for it, unloads
+    /// the top stop's scene once back at the bottom, and never leaves the player stranded. The Meridian's car runs from
+    /// the lobby to the penthouse; the Empire State's run from the lobby to the 80th floor and from the 80th to the 86th.
     /// </summary>
     public class Elevator : MonoBehaviour
     {
@@ -18,12 +19,14 @@ namespace NycGame.Elevators
         [SerializeField] Transform carDoorLeft, carDoorRight;
         [SerializeField] Transform[] landingDoorLeft = new Transform[2];
         [SerializeField] Transform[] landingDoorRight = new Transform[2];
-        [SerializeField] float[] stopHeights = { 0f, 224f };
-        [SerializeField] int topFloorNumber = 57;
+        [SerializeField] Vector3[] stopPositions = { Vector3.zero, new Vector3(0f, 224f, 0f) };
+        [SerializeField] int[] floorNumbers = { 1, 57 };
+        [SerializeField] string[] stopScenes = { "", "Penthouse" };
+        [SerializeField] string[] panelPrompts = { "Go to the penthouse", "Go down to the lobby" };
+        [SerializeField] Area rideArea = Area.Elevator;
         [SerializeField] float doorTravel = 0.55f;
         [SerializeField] float doorSeconds = 1.1f;
         [SerializeField] float travelSeconds = 8f;
-        [SerializeField] string penthouseScene = "Penthouse";
         [SerializeField] AudioSource carAudio;
 
         ElevatorStateMachine machine;
@@ -51,13 +54,13 @@ namespace NycGame.Elevators
                 landingLeftClosed[i] = landingDoorLeft[i].localPosition;
                 landingRightClosed[i] = landingDoorRight[i].localPosition;
             }
-            SetCarHeight(stopHeights[0]);
+            SetCarPosition(stopPositions[0]);
         }
 
         public void Call(int floor) => machine.Call(floor);
         public void SelectOther() => machine.SelectOther();
 
-        public string PanelPrompt => machine.CurrentFloor == 0 ? "Go to the penthouse" : "Go down to the lobby";
+        public string PanelPrompt => panelPrompts[machine.CurrentFloor];
         public bool IsBusy => machine.State == ElevatorState.Moving || machine.State == ElevatorState.AwaitingDestination;
         public bool IsAt(int floor) => machine.CurrentFloor == floor && !IsBusy;
 
@@ -68,17 +71,12 @@ namespace NycGame.Elevators
 
             if (machine.State == ElevatorState.Moving)
             {
-                float from = stopHeights[machine.CurrentFloor];
-                float to = stopHeights[machine.TargetFloor];
-                float t = Mathf.SmoothStep(0f, 1f, machine.Travel01);
-                SetCarHeight(Mathf.Lerp(from, to, t));
+                int from = machine.CurrentFloor, to = machine.TargetFloor;
+                SetCarPosition(ElevatorRoute.CarPosition(stopPositions[from], stopPositions[to], machine.Travel01));
                 // The camera's wall check runs in LateUpdate; without this it tests the car where physics last left it.
                 Physics.SyncTransforms();
                 if (rider != null)
-                {
-                    float floorF = Mathf.Lerp(machine.CurrentFloor == 0 ? 1 : topFloorNumber, machine.TargetFloor == 0 ? 1 : topFloorNumber, t);
-                    GameUI.Instance?.ShowFloor(Mathf.RoundToInt(floorF), machine.TargetFloor > machine.CurrentFloor);
-                }
+                    GameUI.Instance?.ShowFloor(ElevatorRoute.FloorShown(floorNumbers[from], floorNumbers[to], machine.Travel01), to > from);
             }
         }
 
@@ -100,14 +98,15 @@ namespace NycGame.Elevators
 
         void OnDestinationRequested(int floor)
         {
-            if (floor == 1 && !SceneManager.GetSceneByName(penthouseScene).isLoaded)
+            string scene = ElevatorRoute.SceneFor(stopScenes, floor);
+            if (scene != null && !SceneManager.GetSceneByName(scene).isLoaded)
             {
                 AsyncOperation op = null;
-                try { op = SceneManager.LoadSceneAsync(penthouseScene, LoadSceneMode.Additive); }
+                try { op = SceneManager.LoadSceneAsync(scene, LoadSceneMode.Additive); }
                 catch (System.Exception e) { Debug.LogException(e); }
 
                 if (op == null) { machine.NotifyDestinationReady(false); return; }
-                op.completed += _ => machine.NotifyDestinationReady(SceneManager.GetSceneByName(penthouseScene).isLoaded);
+                op.completed += _ => machine.NotifyDestinationReady(SceneManager.GetSceneByName(scene).isLoaded);
                 return;
             }
             machine.NotifyDestinationReady(true);
@@ -120,7 +119,7 @@ namespace NycGame.Elevators
             {
                 rider = player;
                 rider.BeginRide(car);
-                rider.GetComponent<AreaTracker>()?.SetOverride(Area.Elevator);
+                rider.GetComponent<AreaTracker>()?.SetOverride(rideArea);
                 ShowOnlyCar(true);
             }
             if (carAudio != null) carAudio.Play();
@@ -128,7 +127,7 @@ namespace NycGame.Elevators
 
         void OnArrived(int floor)
         {
-            SetCarHeight(stopHeights[floor]);   // the last moving frame stops short of 1.0, a few centimetres below the landing
+            SetCarPosition(stopPositions[floor]);   // the last moving frame stops short of 1.0, a few centimetres below the landing
             if (carAudio != null) carAudio.Stop();
             AmbientAudio.Instance?.PlayDing(car.position + Vector3.up * 2.5f);
             if (rider != null)
@@ -139,8 +138,9 @@ namespace NycGame.Elevators
                 rider = null;
                 GameUI.Instance?.HideFloor();
             }
-            if (floor == 0 && SceneManager.GetSceneByName(penthouseScene).isLoaded)
-                SceneManager.UnloadSceneAsync(penthouseScene);
+            string unload = ElevatorRoute.SceneToUnload(stopScenes, floor);
+            if (unload != null && SceneManager.GetSceneByName(unload).isLoaded)
+                SceneManager.UnloadSceneAsync(unload);
         }
 
         /// <summary>
@@ -163,10 +163,6 @@ namespace NycGame.Elevators
             }
         }
 
-        void SetCarHeight(float y)
-        {
-            var p = car.position;
-            car.position = new Vector3(p.x, y, p.z);
-        }
+        void SetCarPosition(Vector3 p) => car.position = p;
     }
 }
