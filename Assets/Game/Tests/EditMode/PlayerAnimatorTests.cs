@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using NycGame.Player;
 using UnityEngine;
+using UnityEngine.Playables;
 
 namespace NycGame.Tests
 {
@@ -82,6 +83,59 @@ namespace NycGame.Tests
             }
             finally { Object.DestroyImmediate(inst); }
             Assert.Greater(runSpeed, 3.5f, "still a run, not a jog");
+        }
+
+        [Test]
+        public void Landing_IsSoftAfterAHop_AndDeepOnlyAfterADrop()
+        {
+            float hop = Mathf.Sqrt(2f * 18f * 1f);   // PlayerController's 1 m jump under its gravity
+            Assert.LessOrEqual(PlayerAnimator.LandDepth(hop), 0.4f);
+            Assert.Greater(PlayerAnimator.LandDepth(10f), PlayerAnimator.LandDepth(hop));
+            Assert.AreEqual(1f, PlayerAnimator.LandDepth(20f), 1e-5f);
+            Assert.GreaterOrEqual(PlayerAnimator.LandDepth(0f), 0f);
+        }
+
+        [Test]
+        public void EveryJumpClip_FacesTheWayHeMoves()
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(NycGame.EditorTools.SuitedManBuilder.PrefabPath);
+            var inst = Object.Instantiate(prefab);
+            try
+            {
+                var animator = inst.GetComponentInChildren<Animator>();
+                var controller = (UnityEditor.Animations.AnimatorController)animator.runtimeAnimatorController;
+                foreach (var child in controller.layers[0].stateMachine.states)
+                {
+                    var state = child.state;
+                    if (state.name != "Jump" && state.name != "Fall" && state.name != "Land") continue;
+                    var clips = state.motion is UnityEditor.Animations.BlendTree tree
+                        ? System.Array.ConvertAll(tree.children, c => (AnimationClip)c.motion)
+                        : new[] { (AnimationClip)state.motion };
+                    foreach (var clip in clips)
+                        for (int i = 0; i <= 4; i++)
+                            Assert.Less(Mathf.Abs(BodyYaw(animator, clip, clip.length * i / 4f)), 15f, $"{state.name}/{clip.name} at {i}/4");
+                }
+            }
+            finally { Object.DestroyImmediate(inst); }
+        }
+
+        /// <summary>Degrees the posed body (across the hips) faces away from the character's forward.</summary>
+        static float BodyYaw(Animator animator, AnimationClip clip, float time)
+        {
+            var graph = UnityEngine.Playables.PlayableGraph.Create("Facing");
+            try
+            {
+                var playable = UnityEngine.Animations.AnimationClipPlayable.Create(graph, clip);
+                UnityEngine.Animations.AnimationPlayableOutput.Create(graph, "Out", animator).SetSourcePlayable(playable);
+                graph.Evaluate();
+                playable.SetTime(time);
+                graph.Evaluate();
+                var root = animator.transform;
+                var across = root.InverseTransformDirection(animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg).position - animator.GetBoneTransform(HumanBodyBones.RightUpperLeg).position);
+                var forward = Vector3.Cross(Vector3.up, new Vector3(across.x, 0f, across.z));
+                return Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+            }
+            finally { graph.Destroy(); }
         }
     }
 }

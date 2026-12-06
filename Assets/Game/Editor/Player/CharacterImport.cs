@@ -65,7 +65,7 @@ namespace NycGame.EditorTools
                 c.lockRootRotation = true;
                 c.lockRootPositionXZ = true;
                 c.lockRootHeightY = true; // unbaked, Humanoid drops the body by the root's height (0.4 m in Jump_Start)
-                c.keepOriginalOrientation = true;
+                c.keepOriginalOrientation = kind != Kind.Ual; // the library's root faces away from the body
                 c.keepOriginalPositionXZ = true;
                 c.keepOriginalPositionY = true;
             }

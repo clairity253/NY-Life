@@ -26,6 +26,9 @@ namespace NycGame.EditorTools
         // at this speed-up instead (about 4.2 m/s, ~230 steps a minute), since faster the feet skate over the ground.
         const float MaxRunTimeScale = 1.4f;
 
+        /// <summary>Faster than this (m/s) he lands straight into his stride instead of the standing landing.</summary>
+        const float LandMaxSpeed = 0.5f;
+
         sealed class Rig
         {
             public AnimatorController controller;
@@ -93,6 +96,7 @@ namespace NycGame.EditorTools
             rig.jumpStart = Ual("Jump_Start", "JumpStart", false);
             var jumpLoop = Ual("Jump_Loop", "JumpLoop", true);
             var jumpLand = Ual("Jump_Land", "JumpLand", false);
+            var stand = HoldLastPose(jumpLand, $"{anim}/Player_LandStand.anim");
 
             Directory.CreateDirectory(Folder);
             AssetDatabase.DeleteAsset(ControllerPath);
@@ -101,6 +105,7 @@ namespace NycGame.EditorTools
             controller.AddParameter(new AnimatorControllerParameter { name = "Grounded", type = AnimatorControllerParameterType.Bool, defaultBool = true });
             controller.AddParameter("Jump", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("Celebrate", AnimatorControllerParameterType.Bool);
+            controller.AddParameter(new AnimatorControllerParameter { name = "LandDepth", type = AnimatorControllerParameterType.Float, defaultFloat = 0.35f });
 
             var locomotion = controller.CreateBlendTreeInController("Locomotion", out var tree, 0);
             rig.tree = tree;
@@ -116,7 +121,12 @@ namespace NycGame.EditorTools
             machine.defaultState = locomotion;
             var jumpState = State(machine, "Jump", rig.jumpStart, 1f, new Vector3(500f, -60f, 0f));
             var fall = State(machine, "Fall", jumpLoop, 1f, new Vector3(750f, 40f, 0f));
-            var land = State(machine, "Land", jumpLand, 1.2f, new Vector3(500f, 160f, 0f));
+            // The clip's crouch suits a long drop; blended toward its own final standing pose, a hop lands on soft knees.
+            var landTree = new BlendTree { name = "Land", blendType = BlendTreeType.Simple1D, blendParameter = "LandDepth", useAutomaticThresholds = false, hideFlags = HideFlags.HideInHierarchy };
+            AssetDatabase.AddObjectToAsset(landTree, controller);
+            landTree.AddChild(stand, 0f);
+            landTree.AddChild(jumpLand, 1f);
+            var land = State(machine, "Land", landTree, 1.2f, new Vector3(500f, 160f, 0f));
             var clapState = State(machine, "Clap", clap, 1f, new Vector3(250f, 260f, 0f));
 
             rig.toJump = Fade(machine.AddAnyStateTransition(jumpState), 0.08f);
@@ -130,14 +140,14 @@ namespace NycGame.EditorTools
             {
                 var toLand = Fade(air.AddTransition(land), 0.08f);
                 toLand.AddCondition(AnimatorConditionMode.If, 0f, "Grounded");
-                toLand.AddCondition(AnimatorConditionMode.Less, 2f, "Speed");
-                // Landing on the run goes straight back into the stride.
+                toLand.AddCondition(AnimatorConditionMode.Less, LandMaxSpeed, "Speed");
+                // Landing on the move goes straight back into the stride, so the planted feet don't skate.
                 var toRun = Fade(air.AddTransition(locomotion), 0.12f);
                 toRun.AddCondition(AnimatorConditionMode.If, 0f, "Grounded");
-                toRun.AddCondition(AnimatorConditionMode.Greater, 2f, "Speed");
+                toRun.AddCondition(AnimatorConditionMode.Greater, LandMaxSpeed, "Speed");
             }
             Fade(land.AddTransition(locomotion), 0.15f, 0f, 0.8f);
-            Fade(land.AddTransition(locomotion), 0.12f).AddCondition(AnimatorConditionMode.Greater, 2f, "Speed");
+            Fade(land.AddTransition(locomotion), 0.12f).AddCondition(AnimatorConditionMode.Greater, LandMaxSpeed, "Speed");
 
             var toClap = Fade(locomotion.AddTransition(clapState), 0.2f);
             toClap.AddCondition(AnimatorConditionMode.If, 0f, "Celebrate");
@@ -194,6 +204,21 @@ namespace NycGame.EditorTools
             t.hasExitTime = exitTime >= 0f;
             if (t.hasExitTime) t.exitTime = exitTime;
             return t;
+        }
+
+        /// <summary>A clip as long as <paramref name="source"/>, with the same root settings, holding its last pose throughout.</summary>
+        static AnimationClip HoldLastPose(AnimationClip source, string path)
+        {
+            AssetDatabase.DeleteAsset(path);
+            var hold = new AnimationClip { name = Path.GetFileNameWithoutExtension(path) };
+            foreach (var binding in AnimationUtility.GetCurveBindings(source))
+            {
+                float value = AnimationUtility.GetEditorCurve(source, binding).Evaluate(source.length);
+                AnimationUtility.SetEditorCurve(hold, binding, AnimationCurve.Constant(0f, source.length, value));
+            }
+            AnimationUtility.SetAnimationClipSettings(hold, AnimationUtility.GetAnimationClipSettings(source));
+            AssetDatabase.CreateAsset(hold, path);
+            return hold;
         }
 
         /// <summary>Saves a copy of <paramref name="source"/> at <paramref name="path"/> with looping set.</summary>

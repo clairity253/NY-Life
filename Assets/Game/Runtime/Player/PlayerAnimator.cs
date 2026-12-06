@@ -4,7 +4,8 @@ namespace NycGame.Player
 {
     /// <summary>
     /// Drives the suited man's Animator from <see cref="PlayerController"/>: a damped Speed for the Idle/Walk/Run blend,
-    /// Grounded and Jump for the jump, fall and landing, and Celebrate for the finale clap. After the Animator has posed
+    /// Grounded and Jump for the jump, fall and landing (LandDepth crouches deeper the harder he lands), and Celebrate
+    /// for the finale clap. After the Animator has posed
     /// the body it keeps his feet on the ground (the run clip sinks the planted foot and hops between strides), adds a
     /// few degrees of lean into turns and acceleration, and while he stands still his head drifts toward where the camera
     /// is looking.
@@ -25,6 +26,7 @@ namespace NycGame.Player
         static readonly int GroundedId = Animator.StringToHash("Grounded");
         static readonly int JumpId = Animator.StringToHash("Jump");
         static readonly int CelebrateId = Animator.StringToHash("Celebrate");
+        static readonly int LandDepthId = Animator.StringToHash("LandDepth");
 
         [SerializeField] Animator animator;
         [SerializeField] Transform torso;
@@ -38,7 +40,7 @@ namespace NycGame.Player
 
         PlayerController player;
         bool wasGrounded = true, airborne, celebrating, carrying;
-        float lastY, lastYaw, lastSpeed, accel, airTime, sinceJump = 1f, lookWeight, carryWeight, groundWeight;
+        float lastY, lastYaw, lastSpeed, accel, airTime, sinceJump = 1f, lookWeight, carryWeight, groundWeight, fallSpeed;
 
         /// <summary>Degrees the right forearm swings forward while <see cref="Carry"/> is on.</summary>
         public const float CarryBend = 75f;
@@ -82,6 +84,12 @@ namespace NycGame.Player
         /// </summary>
         public static float GroundingOffset(float clearance) => clearance < 0f ? -clearance : -clearance * (1f - FlightKept);
 
+        /// <summary>
+        /// How far into the landing clip's crouch to blend (0 = stays upright, 1 = the full crouch) for hitting the ground at
+        /// <paramref name="impactSpeed"/> m/s: a soft knee bend after a hop (about 6 m/s), the full crouch only after a real drop.
+        /// </summary>
+        public static float LandDepth(float impactSpeed) => Mathf.Lerp(0.35f, 1f, Mathf.InverseLerp(6f, 14f, impactSpeed));
+
         void Awake()
         {
             player = GetComponent<PlayerController>();
@@ -109,6 +117,8 @@ namespace NycGame.Player
                 airborne = true;
                 sinceJump = 0f;
             }
+            if (!wasGrounded && grounded) animator.SetFloat(LandDepthId, LandDepth(fallSpeed));
+            fallSpeed = grounded ? 0f : Mathf.Max(0f, -rise);
             wasGrounded = grounded;
             sinceJump += dt;
             airTime = grounded ? 0f : airTime + dt;
