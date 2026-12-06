@@ -78,6 +78,9 @@ namespace NycGame.EditorTools
                 Object.DestroyImmediate(root);
             }
             AssetDatabase.SaveAssets();
+            // An unchanged prefab isn't rewritten, so a copy loaded before the controllers were deleted would keep pointing
+            // at the deleted ones (a null controller) until it is imported again.
+            for (int look = 0; look < Looks; look++) AssetDatabase.ImportAsset(PrefabPath(look), ImportAssetOptions.ForceUpdate);
         }
 
         static (AnimatorController controller, AnimationClip walk) BuildController(bool female)
