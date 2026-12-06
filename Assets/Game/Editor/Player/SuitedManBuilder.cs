@@ -45,9 +45,11 @@ namespace NycGame.EditorTools
             foreach (var t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = playerLayer;
 
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(PrefabPath));
-            var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
-            return prefab;
+            // As in CorgiBuilder: reimport so a copy loaded before the controller was rebuilt doesn't keep the deleted one.
+            AssetDatabase.ImportAsset(PrefabPath, ImportAssetOptions.ForceUpdate);
+            return AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
         }
     }
 }

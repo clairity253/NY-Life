@@ -50,9 +50,12 @@ namespace NycGame.EditorTools
             int layer = LayerMask.NameToLayer("Player");
             foreach (var t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
 
-            var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
-            return prefab.GetComponent<Corgi>();
+            // An unchanged prefab isn't rewritten, so a copy loaded before the controller was deleted would keep pointing
+            // at the deleted one (a null controller) until it is imported again.
+            AssetDatabase.ImportAsset(PrefabPath, ImportAssetOptions.ForceUpdate);
+            return AssetDatabase.LoadAssetAtPath<Corgi>(PrefabPath);
         }
 
         static Material Fur()

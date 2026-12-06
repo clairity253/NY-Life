@@ -154,6 +154,42 @@ namespace NycGame.Tests
             finally { Object.DestroyImmediate(inst); }
         }
 
+        [Test]
+        public void TheRunSavedToDisk_StaysOnTheSpot_AfterTwoRebuildsInARow()
+        {
+            const string run = "Assets/Game/Generated/Player/Anim/Player_Run.anim", copy = "Assets/__RunOnDisk/Player_Run.anim";
+            try
+            {
+                for (int build = 1; build <= 2; build++)
+                {
+                    NycGame.EditorTools.SuitedManBuilder.BuildPrefab();
+                    UnityEditor.AssetDatabase.SaveAssets();
+                    // The rebuilt clip is still in memory, so read a fresh import of the file instead.
+                    UnityEditor.AssetDatabase.DeleteAsset("Assets/__RunOnDisk");
+                    UnityEditor.AssetDatabase.CreateFolder("Assets", "__RunOnDisk");
+                    System.IO.File.Copy(run, copy);
+                    UnityEditor.AssetDatabase.ImportAsset(copy, UnityEditor.ImportAssetOptions.ForceUpdate);
+                    var clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AnimationClip>(copy);
+                    int checkedCurves = 0;
+                    foreach (var binding in UnityEditor.AnimationUtility.GetCurveBindings(clip))
+                    {
+                        if (binding.propertyName != "RootT.x" && binding.propertyName != "RootT.z") continue;
+                        var curve = UnityEditor.AnimationUtility.GetEditorCurve(clip, binding);
+                        Assert.AreEqual(curve.Evaluate(0f), curve.Evaluate(clip.length), 0.05f, $"build {build}: {binding.propertyName} travels over a loop");
+                        checkedCurves++;
+                    }
+                    Assert.AreEqual(2, checkedCurves, "the run has its root position curves");
+                }
+            }
+            finally
+            {
+                UnityEditor.AssetDatabase.DeleteAsset("Assets/__RunOnDisk");
+                // The test runner undoes a test's recorded edits afterwards, which would strip the rebuilt controllers'
+                // parameters and states in memory while the files keep them.
+                UnityEditor.Undo.ClearAll();
+            }
+        }
+
         /// <summary>Degrees the posed body (across the hips) faces away from the character's forward.</summary>
         static float BodyYaw(Animator animator, AnimationClip clip, float time)
         {
